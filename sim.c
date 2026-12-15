@@ -1,4 +1,6 @@
 #include "image.h"
+#include "vm.h"
+#include <assert.h>
 #include <getopt.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,21 +12,69 @@
   "\n" \
   "-h: Print this help\n" \
   "-d: Debug the given program\n" \
+  "-m SIZE: Set the memory size, must be a power of 2\n" \
+  "-s ADDR: Set the default stack pointer (0x3ffc)\n" \
+  "-g ADDR: Set the default global pointer (0x1800)\n" \
+  "-q: Quiet mode, disable syscall 11\n" \
+  "-p ADDR: Default program counter (0)\n" \
   "\n"
 
 int main(int argc, char **args) {
   bool doneargs = false;
   char *imagename, *err = NULL;
   FILE *imagefile = NULL;
-  struct Image image;
+  struct Image image = { .data = NULL, .len = 0 };
+  struct VmState vm = { .mem = NULL, .memsz = 0 };
+  int memsz = 1<<16, defsp = 0x3ffc, defgp = 0x1800, defpc = 0;
+  bool quiet = false;
 
   while(!doneargs) {
-    switch(getopt(argc, args, "hd")) {
+    switch(getopt(argc, args, "hdm:q:s:g:p:")) {
+    case 'p':
+      if(sscanf(optarg, "%i", &defpc)<=0) {
+        fprintf(stderr, "sim: program counter is invalid\n");
+        goto abort;
+      }
+      /* TODO: Check if it is a multiple of 4 */
+      break;
+      
+    case 'm':
+      if(sscanf(optarg, "%i", &memsz)<=0) {
+        fprintf(stderr, "sim: memory size is invalid\n");
+        goto abort;
+      }
+      if(memsz != (memsz&(-memsz))) {
+        fprintf(stderr, "sim: memory size is not a power of 2\n");
+        goto abort;
+      }
+      break;
+
+    case 's':
+      if(sscanf(optarg, "%i", &defsp)<=0) {
+        fprintf(stderr, "sim: default stack pointer is invalid\n");
+        goto abort;
+      }
+      /* TODO: Check if it is a multiple of 4 */
+      break;
+
+    case 'g':
+      if(sscanf(optarg, "%i", &defgp)<=0) {
+        fprintf(stderr, "sim: default global pointer is invalid\n");
+        goto abort;
+      }
+      /* TODO: Check if it is a multiple of 4 */
+      break;
+
+    case 'q':
+      quiet = true;
+      break;
+      
     case 'h':
       printf(HELP);
       return EXIT_SUCCESS;
 
     case 'd':
+      assert(0); /* not supported yet */
       break;
       
     case '?':
@@ -63,19 +113,30 @@ int main(int argc, char **args) {
     goto abort;
   }
 
-  image_dump(&image, stdout);
-  
+  /* Close the handle */
+  fclose(imagefile);
+
+  /* Run the machine */
+  vm_make(&vm, memsz, &image, quiet ? NULL : stdout, 0);
+  vm.def_sp = defsp;
+  vm.def_gp = defgp;
+  vm.def_pc = defpc;
+
   return EXIT_SUCCESS;
 
 abort:
 
-  if(imagefile == NULL) {
-    return EXIT_FAILURE;
+  if(err != NULL) {
+    free(err);
   }
-  
-  fclose(imagefile);
+
+  if(imagefile != NULL) {
+    fclose(imagefile);
+  }
 
   image_free(&image);
+
+  vm_free(&vm);
 
   return EXIT_FAILURE;
 }

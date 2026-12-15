@@ -155,7 +155,7 @@ struct Image image_parse(FILE *file, char **err) {
 }
 
 void image_free(struct Image *img) {
-  free(img);
+  free(img->data);
   img->data = NULL;
   img->len = 0;
 }
