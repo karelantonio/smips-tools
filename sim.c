@@ -18,6 +18,7 @@
   "-q: Quiet mode, disable syscall 11\n" \
   "-p ADDR: Default program counter (0)\n" \
   "-e: Echo to stderr the instructions being executed\n" \
+  "-i COUNT: Abort if executed more than COUNT instructions\n" \
   "\n"
 
 int main(int argc, char **args) {
@@ -28,9 +29,10 @@ int main(int argc, char **args) {
   struct VmState vm = { .mem = NULL, .memsz = 0 };
   int memsz = 1<<16, defsp = 0x3ffc, defgp = 0x1800, defpc = 0;
   bool quiet = false, echo = false;
+  int maxinst = -1;
 
   while(!doneargs) {
-    switch(getopt(argc, args, "hdeqm:s:g:p:")) {
+    switch(getopt(argc, args, "hdeqi:m:s:g:p:")) {
     case 'e':
       echo = true;
       break;
@@ -41,6 +43,13 @@ int main(int argc, char **args) {
         goto abort;
       }
       /* TODO: Check if it is a multiple of 4 */
+      break;
+
+    case 'i':
+      if(sscanf(optarg, "%i", &maxinst)<=0 || maxinst<0) {
+        fprintf(stderr, "sim: max instruction count is invalid");
+        goto abort;
+      }
       break;
       
     case 'm':
@@ -120,6 +129,7 @@ int main(int argc, char **args) {
 
   /* Close the handle */
   fclose(imagefile);
+  imagefile = NULL;
 
   /* Run the machine */
   vm_make(&vm, memsz, &image, quiet ? NULL : stdout, 0);
@@ -130,6 +140,13 @@ int main(int argc, char **args) {
 
   while(!vm.halted) {
     struct Instruction i = vm_peeki(&vm);
+
+    if(maxinst==0) {
+      fprintf(stderr, "sim: program exceeded maximum count of instructions\n");
+      goto abort;
+    }else if(maxinst > 0) {
+      maxinst -= 1;
+    }
 
     if(echo) {
       fprintf(stderr, " -> %s\n", strinstr(&i));
