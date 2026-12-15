@@ -63,7 +63,7 @@ int main(int argc, char **args) {
     goto abort;
   }
 
-  printf("Everything OK\n");
+  image_dump(&image, stdout);
   
   return EXIT_SUCCESS;
 
@@ -74,6 +74,8 @@ abort:
   }
   
   fclose(imagefile);
+
+  image_free(&image);
 
   return EXIT_FAILURE;
 }

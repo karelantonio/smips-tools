@@ -20,6 +20,6 @@ struct Image image_parse(FILE *, char **);
 void image_free(struct Image *);
 
 /* Dumps the given Image to a file */
-void image_dump(struct Image, FILE *);
+void image_dump(struct Image *, FILE *);
 
 #endif

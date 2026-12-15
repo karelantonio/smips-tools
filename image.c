@@ -153,3 +153,23 @@ struct Image image_parse(FILE *file, char **err) {
 
   return res;
 }
+
+void image_free(struct Image *img) {
+  free(img);
+  img->data = NULL;
+  img->len = 0;
+}
+
+void image_dump(struct Image *img, FILE *f) {
+  int i, shft, num;
+  
+  fprintf(f, "v3.0 hex words addressed\n000:");
+  for(i = 0; i<img->len; i+=4) {
+    num = 0;
+    for(shft = 0; shft < 4; shft++) {
+      num |= img->data[i+shft]<<(8*shft);
+    }
+    fprintf(f, " %08x", num);
+  }
+  fprintf(f, "\n");
+}
