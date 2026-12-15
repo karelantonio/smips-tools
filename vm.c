@@ -171,25 +171,25 @@ const char *strinstr(struct Instruction *instr) {
   }else if(o==0x0F) {
     sprintf(buf, "lui $%s, %d", regname(instr->rt), instr->imm);
   }else if(o==0x23) {
-    sprintf(buf, "lw $%s, %d(%s)", regname(instr->rt), instr->imm, regname(instr->rs));
+    sprintf(buf, "lw $%s, %d($%s)", regname(instr->rt), instr->imm, regname(instr->rs));
   }else if(o==0x2B) {
-    sprintf(buf, "sw $%s, %d(%s)", regname(instr->rt), instr->imm, regname(instr->rs));
+    sprintf(buf, "sw $%s, %d($%s)", regname(instr->rt), instr->imm, regname(instr->rs));
   }else if(o==0x20) {
-    sprintf(buf, "lb $%s, %d(%s)", regname(instr->rt), instr->imm, regname(instr->rs));
+    sprintf(buf, "lb $%s, %d($%s)", regname(instr->rt), instr->imm, regname(instr->rs));
   }else if(o==0x24) {
-    sprintf(buf, "lbu $%s, %d(%s)", regname(instr->rt), instr->imm, regname(instr->rs));
+    sprintf(buf, "lbu $%s, %d($%s)", regname(instr->rt), instr->imm, regname(instr->rs));
   }else if(o==0x28) {
-    sprintf(buf, "sb $%s, %d(%s)", regname(instr->rt), instr->imm, regname(instr->rs));
+    sprintf(buf, "sb $%s, %d($%s)", regname(instr->rt), instr->imm, regname(instr->rs));
   }else if(o==0x04) {
-    sprintf(buf, "beq $%s, %s, %d", regname(instr->rs), regname(instr->rt), instr->imm);
+    sprintf(buf, "beq $%s, $%s, %d", regname(instr->rs), regname(instr->rt), instr->imm);
   }else if(o==0x05) {
-    sprintf(buf, "bne $%s, %s, %d", regname(instr->rs), regname(instr->rt), instr->imm);
+    sprintf(buf, "bne $%s, $%s, %d", regname(instr->rs), regname(instr->rt), instr->imm);
   }else if(o==0x02) {
     sprintf(buf, "j %d", instr->addr);
   }else if(o==0x03) {
     sprintf(buf, "jal %d", instr->addr);
   }else if(o==0x00 && f==0x08) {
-    sprintf(buf, "jr %s", regname(instr->rs));
+    sprintf(buf, "jr $%s", regname(instr->rs));
   }else if(o==0x00 && f==0x0C) {
     sprintf(buf, "syscall");
   }else if(o==0x00 && f==0x21) {
@@ -219,7 +219,8 @@ static void handle_syscall(struct VmState *vm) {
   switch(vm->reg[REG_V0]) {
   case 11:
     if(vm->out != NULL) {
-      fprintf(vm->out, "%c\n", vm->reg[REG_A0]&0xff);
+      fprintf(vm->out, "%c", vm->reg[REG_A0]&0xff);
+      fflush(vm->out);
     }
     break;
   case 10:
@@ -308,7 +309,8 @@ void vm_step(struct VmState *vm) {
       vm->halted = true;
     }
 
-    
+
+    R[0] = 0;
     return;
   }
 
@@ -345,12 +347,12 @@ void vm_step(struct VmState *vm) {
     break;
   case 0x04: /* beq */
     if(R[rs] == R[rt]) {
-      vm->pc += sign_ext(imm);
+      vm->pc += sign_ext(imm)<<2;
     }
     break;
   case 0x05: /* bne */
     if(R[rs] != R[rt]) {
-      vm->pc += sign_ext(imm);
+      vm->pc += sign_ext(imm)<<2;
     }
     break;
   case 0x02: /* jump */
