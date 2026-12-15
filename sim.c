@@ -17,6 +17,7 @@
   "-g ADDR: Set the default global pointer (0x1800)\n" \
   "-q: Quiet mode, disable syscall 11\n" \
   "-p ADDR: Default program counter (0)\n" \
+  "-e: Echo to stderr the instructions being executed\n" \
   "\n"
 
 int main(int argc, char **args) {
@@ -26,10 +27,14 @@ int main(int argc, char **args) {
   struct Image image = { .data = NULL, .len = 0 };
   struct VmState vm = { .mem = NULL, .memsz = 0 };
   int memsz = 1<<16, defsp = 0x3ffc, defgp = 0x1800, defpc = 0;
-  bool quiet = false;
+  bool quiet = false, echo = false;
 
   while(!doneargs) {
-    switch(getopt(argc, args, "hdm:q:s:g:p:")) {
+    switch(getopt(argc, args, "hdem:q:s:g:p:")) {
+    case 'e':
+      echo = true;
+      break;
+    
     case 'p':
       if(sscanf(optarg, "%i", &defpc)<=0) {
         fprintf(stderr, "sim: program counter is invalid\n");
@@ -121,6 +126,13 @@ int main(int argc, char **args) {
   vm.def_sp = defsp;
   vm.def_gp = defgp;
   vm.def_pc = defpc;
+  vm_reset(&vm);
+
+  while(!vm.halted) {
+    struct Instruction i = vm_peeki(&vm);
+    printf("%s\n", strinstr(&i));
+    break;
+  }
 
   return EXIT_SUCCESS;
 
