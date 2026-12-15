@@ -1,7 +1,10 @@
 #include "vm.h"
+#include <assert.h>
 #include <stdlib.h>
 #include <string.h>
 
+#define REG_V0 2
+#define REG_A0 4
 #define REG_GP 28
 #define REG_SP 29
 #define REG_RA 31
@@ -209,4 +212,165 @@ int vm_peekw(struct VmState *st, int addr) {
   }
 
   return res;
+}
+
+static void handle_syscall(struct VmState *vm) {
+  /* TODO */
+}
+
+static int32_t sign_ext(int32_t n) {
+  int bit = (n>>15)&1;
+  return ( (-bit) << 16) | (n & 0xffff);
+}
+
+static int32_t zero_ext(int32_t n) {
+  return n&0xffff;
+}
+
+static int32_t sign_ext8(int32_t n) {
+  int bit = (n>>7)&1;
+  return ((-bit) << 8) | (n & 0xff);
+}
+
+static int32_t zero_ext8(int32_t n) {
+  return n&0xff;
+}
+
+static int32_t peekb(struct VmState *vm, int32_t addr) {
+  int bank = addr&0b11;
+  int32_t word = vm_peekw(vm, addr);
+  return (word>>(4*bank))&0xff;
+}
+
+void vm_step(struct VmState *vm) {
+  struct Instruction i = vm_peeki(vm);
+  int o = i.op, f = i.funct;
+  int32_t rs = i.rs, rd = i.rd, rt = i.rt, shamt = i.shamt;
+  int32_t imm = 
+
+  /* Point to the next instruction after fetch */
+  vm->pc += 4;
+
+  
+#define R vm->reg
+
+  /* Is an arithmetic/simple */
+  if(o==0x00) {
+
+    switch(f) {
+    case 0x20: /* add */
+      R[rd] = R[rs] + R[rt];
+      break;
+    case 0x21: /* addu */
+      R[rd] = R[rs] + R[rt];
+      break;
+    case 0x22: /* sub */
+      R[rd] = R[rs] - R[rt];
+      break;
+    case 0x24: /* and */
+      R[rd] = R[rs] & R[rt];
+      break;
+    case 0x25: /* or */
+      R[rd] = R[rs] | R[rt];
+      break;
+    case 0x2A: /* slt */ 
+      R[rd] = (R[rs] < R[rt]) ? 1 : 0;
+      break;
+    case 0x00: /* sll */
+      R[rd] = R[rt] << shamt;
+      break;
+    case 0x02: /* srl */
+      R[rd] = ( (uint32_t) R[rt] ) >> shamt;
+      break;
+    case 0x08: /* jr */
+      vm->pc = R[rs];
+      break;
+    case 0x0C: /* syscall */
+
+      handle_syscall(vm);
+      
+      break;
+    default:
+      /* Invalid instruction */
+      vm->halted = true;
+    }
+
+    
+    return;
+  }
+
+  switch(o) {
+  case 0x08: /* addi */
+    R[rt] = R[rs] + sign_ext(imm);
+    break;
+  case 0x0A: /* slti */
+    R[rt] = (R[rs] < sign_ext(imm)) ? 1 : 0;
+    break;
+  case 0x0C: /* andi */
+    R[rt] = R[rs] & zero_ext(imm);
+    break;
+  case 0x0D: /* ori */
+    R[rt] = R[rs] | zero_ext(imm);
+    break;
+  case 0x0F: /* lui */
+    R[rt] = imm<<16;
+    break;
+  case 0x23: /* lw */
+    R[rt] = vm_peekw(vm, sign_ext(imm) + R[rs]);
+    break;
+  case 0x2B: /* sw */
+    vm_pokew(vm, sign_ext(imm) + R[rs], R[rt]);
+    break;
+  case 0x20: /* lb */
+    R[rt] = sign_ext8(peekb(vm, sign_ext(imm) + R[rs]));
+    break;
+  case 0x24: /* lbu */
+    R[rt] = peekb(vm, sign_ext(imm) + R[rs]);
+    break;
+  case 0x28: /* sb */
+    vm_pokeb(vm, sign_ext(imm) + R[rs], R[rt]&0xff);
+    break;
+  case 0x04: /* beq */
+    if(R[rs] == R[rt]) {
+      vm->pc += sign_ext(imm);
+    }
+    break;
+  case 0x05: /* bne */
+    if(R[rs] != R[rt]) {
+      vm->pc += sign_ext(imm);
+    }
+    break;
+  case 0x02: /* jump */
+    vm->pc = (vm->pc & (0b1111<<28)) | (i.addr<<2);
+    break;
+  case 0x03: /* jal */
+    R[REG_RA] = vm->pc;
+    vm->pc = (vm->pc & (0b1111<<28)) | (i.addr<<2);
+    break;
+  case 0x09: /* addiu */
+    R[rt] = R[rs] + sign_ext(imm);
+    break;
+  default:
+    /* Invalid instruction */
+    vm->halted = true;
+  }
+
+#undef R
+}
+
+
+void vm_pokew(struct VmState *vm, int addr, int data) {
+  uint8_t *base;
+  
+  addr = (addr%vm->memsz)&~0b11;
+  base = vm->mem+addr;
+
+  base[0] = (data>>0)&0xff;
+  base[1] = (data>>8)&0xff;
+  base[2] = (data>>16)&0xff;
+  base[3] = (data>>24)&0xff;
+}
+
+void vm_pokeb(struct VmState *vm, int addr, uint8_t data) {
+  vm->mem[addr%vm->memsz] = data;
 }

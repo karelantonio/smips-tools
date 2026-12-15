@@ -16,17 +16,17 @@ struct Instruction {
 
 
 struct VmState {
-  unsigned char *mem;
+  uint8_t *mem;
   int memsz;
   FILE *out; /* nullable, for syscall(11) */
-  int pc;
-  int reg[32];
+  uint32_t pc;
+  int32_t reg[32];
   int flags; /* For controlling the behaviour, not used rn */
 
   /* v defaults */
-  int def_pc;
-  int def_sp;
-  int def_gp;
+  int32_t def_pc;
+  int32_t def_sp;
+  int32_t def_gp;
   
   bool halted;
 };
@@ -41,6 +41,9 @@ struct VmState {
  if specified, will let the program write (via syscall
  11) to it, otherwise those syscalls are ignored. */
 void vm_make(struct VmState *st, int memsz, struct Image *img, FILE *out, int flags);
+
+/* Do a step on the program */
+void vm_step(struct VmState *st);
 
 /* Set the virtual machine to its default values,
  i.e, set the PC, SP, GP to defaults (the other registers
@@ -74,7 +77,7 @@ struct Instruction vm_peeki(struct VmState *);
 
 
 /* Like vm_pokeb but stores a single byte */
-void vm_pokeb(struct VmState *, int addr, unsigned char data);
+void vm_pokeb(struct VmState *, int addr, uint8_t data);
 
 
 /* Convert the given instruction to a human readable one

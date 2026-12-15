@@ -128,10 +128,14 @@ int main(int argc, char **args) {
   vm.def_pc = defpc;
   vm_reset(&vm);
 
+  
   while(!vm.halted) {
     struct Instruction i = vm_peeki(&vm);
-    printf("%s\n", strinstr(&i));
-    break;
+
+    if(echo) {
+      fprintf(stderr, " -> %s\n", strinstr(&i));
+    }
+    vm_step(&vm);
   }
 
   return EXIT_SUCCESS;
