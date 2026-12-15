@@ -1,5 +1,6 @@
 #include "vm.h"
 #include <assert.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -215,7 +216,19 @@ int vm_peekw(struct VmState *st, int addr) {
 }
 
 static void handle_syscall(struct VmState *vm) {
-  /* TODO */
+  switch(vm->reg[REG_V0]) {
+  case 11:
+    if(vm->out != NULL) {
+      fprintf(vm->out, "%c\n", vm->reg[REG_A0]&0xff);
+    }
+    break;
+  case 10:
+    vm->halted = true;
+    break;
+  default:
+    /* Ignore */
+    break;
+  }
 }
 
 static int32_t sign_ext(int32_t n) {
@@ -246,7 +259,7 @@ void vm_step(struct VmState *vm) {
   struct Instruction i = vm_peeki(vm);
   int o = i.op, f = i.funct;
   int32_t rs = i.rs, rd = i.rd, rt = i.rt, shamt = i.shamt;
-  int32_t imm = 
+  int32_t imm = i.imm;
 
   /* Point to the next instruction after fetch */
   vm->pc += 4;
@@ -354,6 +367,8 @@ void vm_step(struct VmState *vm) {
     /* Invalid instruction */
     vm->halted = true;
   }
+
+  R[0] = 0;
 
 #undef R
 }

@@ -30,7 +30,7 @@ int main(int argc, char **args) {
   bool quiet = false, echo = false;
 
   while(!doneargs) {
-    switch(getopt(argc, args, "hdem:q:s:g:p:")) {
+    switch(getopt(argc, args, "hdeqm:s:g:p:")) {
     case 'e':
       echo = true;
       break;
@@ -128,7 +128,6 @@ int main(int argc, char **args) {
   vm.def_pc = defpc;
   vm_reset(&vm);
 
-  
   while(!vm.halted) {
     struct Instruction i = vm_peeki(&vm);
 
