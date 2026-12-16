@@ -68,7 +68,7 @@ struct Instruction vm_peeki(struct VmState *vm) {
   return res;
 }
 
-static char *regname(int reg) {
+const char *regname(int reg) {
   switch(reg) {
   case 0:
     return "zero";

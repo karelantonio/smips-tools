@@ -149,7 +149,10 @@ int main(int argc, char **args) {
     }
 
     if(echo) {
-      fprintf(stderr, " -> %s\n", strinstr(&i));
+      fprintf(stderr, " --> %s (PC=0x%08X, $%s=0x%X",
+              strinstr(&i), vm.pc, regname(i.rd), vm.reg[i.rd]);
+      fprintf(stderr, ", $%s=0x%X", regname(i.rs), vm.reg[i.rs]);
+      fprintf(stderr, ", $%s=0x%X)\n", regname(i.rt), vm.reg[i.rt]);
     }
     vm_step(&vm);
   }

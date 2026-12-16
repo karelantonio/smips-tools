@@ -85,4 +85,7 @@ void vm_pokeb(struct VmState *, int addr, uint8_t data);
  subsequent calls, returns "" (empty) if invalid */
 const char *strinstr(struct Instruction *);
 
+/* The result is statically allocated */
+const char *regname(int reg);
+
 #endif
