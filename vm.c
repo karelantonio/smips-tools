@@ -253,7 +253,7 @@ static int32_t zero_ext8(int32_t n) {
 static int32_t peekb(struct VmState *vm, int32_t addr) {
   int bank = addr&0b11;
   int32_t word = vm_peekw(vm, addr);
-  return (word>>(4*bank))&0xff;
+  return (word>>(8*bank))&0xff;
 }
 
 void vm_step(struct VmState *vm) {
