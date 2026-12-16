@@ -125,6 +125,7 @@ struct Image image_parse(FILE *file, char **err) {
         assert(0); /* Shouldnt happen */
       default:
         /* OK */
+        ptr *= 4;
         break;
       }
 
@@ -162,12 +163,14 @@ void image_free(struct Image *img) {
 
 void image_dump(struct Image *img, FILE *f) {
   int i, shft, num;
+  uint32_t val;
   
   fprintf(f, "v3.0 hex words addressed\n000:");
   for(i = 0; i<img->len; i+=4) {
     num = 0;
     for(shft = 0; shft < 4; shft++) {
-      num |= img->data[i+shft]<<(8*shft);
+      val = img->data[i+shft]&0xff;
+      num |= val<<(8*shft);
     }
     fprintf(f, " %08x", num);
   }
