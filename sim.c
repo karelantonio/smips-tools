@@ -6,9 +6,9 @@
 #include <stdlib.h>
 #include <stdbool.h>
 
-#define HELP "sim: S-MIPS simulator and debugger\n" \
+#define HELP "smips-sim: S-MIPS smips simulator and debugger\n" \
   "\n" \
-  "Usage: sim [OPTIONS] image\n" \
+  "Usage: smips-sim [OPTIONS] image\n" \
   "\n" \
   "-h: Print this help\n" \
   "-d: Debug the given program\n" \
@@ -44,7 +44,7 @@ int main(int argc, char **args) {
     
     case 'p':
       if(sscanf(optarg, "%i", &defpc)<=0) {
-        fprintf(stderr, "sim: program counter is invalid\n");
+        fprintf(stderr, "smips-sim: program counter is invalid\n");
         goto abort;
       }
       /* TODO: Check if it is a multiple of 4 */
@@ -52,25 +52,25 @@ int main(int argc, char **args) {
 
     case 'i':
       if(sscanf(optarg, "%i", &maxinst)<=0 || maxinst<0) {
-        fprintf(stderr, "sim: max instruction count is invalid");
+        fprintf(stderr, "smips-sim: max instruction count is invalid");
         goto abort;
       }
       break;
       
     case 'm':
       if(sscanf(optarg, "%i", &memsz)<=0) {
-        fprintf(stderr, "sim: memory size is invalid\n");
+        fprintf(stderr, "smips-sim: memory size is invalid\n");
         goto abort;
       }
       if(memsz != (memsz&(-memsz))) {
-        fprintf(stderr, "sim: memory size is not a power of 2\n");
+        fprintf(stderr, "smips-sim: memory size is not a power of 2\n");
         goto abort;
       }
       break;
 
     case 's':
       if(sscanf(optarg, "%i", &defsp)<=0) {
-        fprintf(stderr, "sim: default stack pointer is invalid\n");
+        fprintf(stderr, "smips-sim: default stack pointer is invalid\n");
         goto abort;
       }
       /* TODO: Check if it is a multiple of 4 */
@@ -78,7 +78,7 @@ int main(int argc, char **args) {
 
     case 'g':
       if(sscanf(optarg, "%i", &defgp)<=0) {
-        fprintf(stderr, "sim: default global pointer is invalid\n");
+        fprintf(stderr, "smips-sim: default global pointer is invalid\n");
         goto abort;
       }
       /* TODO: Check if it is a multiple of 4 */
@@ -97,7 +97,7 @@ int main(int argc, char **args) {
       break;
       
     case '?':
-      fprintf(stderr, "sim: unrecognized option: %s\n", args[optopt]);
+      fprintf(stderr, "smips-sim: unrecognized option: %s\n", args[optopt]);
       return EXIT_FAILURE;
     
     case -1:
@@ -108,12 +108,12 @@ int main(int argc, char **args) {
   }
 
   if(optind >= argc) {
-    fprintf(stderr, "sim: image was not specified\n");
+    fprintf(stderr, "smips-sim: image was not specified\n");
     return EXIT_FAILURE;
   }
 
   if(optind < argc-1) {
-    fprintf(stderr, "sim: too many arguments\n");
+    fprintf(stderr, "smips-sim: too many arguments\n");
     return EXIT_FAILURE;
   }
 
@@ -147,7 +147,7 @@ int main(int argc, char **args) {
     struct Instruction i = vm_peeki(&vm);
 
     if(maxinst==0) {
-      fprintf(stderr, "sim: program exceeded maximum count of instructions\n");
+      fprintf(stderr, "smips-sim: program exceeded maximum count of instructions\n");
       goto abort;
     }else if(maxinst > 0) {
       maxinst -= 1;

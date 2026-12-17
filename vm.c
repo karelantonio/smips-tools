@@ -141,7 +141,6 @@ const char *regname(int reg) {
 
 const char *strinstr(struct Instruction *instr) {
   static char buf[1024];
-  char *name;
   int o = instr->op, f = instr->funct;
 
   if(o==0x00 && f==0x20) {
@@ -244,10 +243,6 @@ static int32_t zero_ext(int32_t n) {
 static int32_t sign_ext8(int32_t n) {
   int bit = (n>>7)&1;
   return ((-bit) << 8) | (n & 0xff);
-}
-
-static int32_t zero_ext8(int32_t n) {
-  return n&0xff;
 }
 
 static int32_t peekb(struct VmState *vm, int32_t addr) {
