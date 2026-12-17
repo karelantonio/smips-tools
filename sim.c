@@ -97,7 +97,6 @@ int main(int argc, char **args) {
       break;
       
     case '?':
-      fprintf(stderr, "smips-sim: unrecognized option: %s\n", args[optopt]);
       return EXIT_FAILURE;
     
     case -1:
