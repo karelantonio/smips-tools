@@ -28,7 +28,7 @@ struct VmState {
   int32_t def_sp;
   int32_t def_gp;
   
-  bool halted;
+  bool halted, bufferout;
 };
 
 

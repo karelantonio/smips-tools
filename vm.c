@@ -32,6 +32,7 @@ void vm_make(struct VmState *st, int memsz, struct Image *img, FILE *out, int fl
     .def_sp = 0x3ffc,
     .def_gp = 0x1800,
     .halted = true,
+    .bufferout = false,
   };
 }
 
@@ -219,7 +220,8 @@ static void handle_syscall(struct VmState *vm) {
   case 11:
     if(vm->out != NULL) {
       fprintf(vm->out, "%c", vm->reg[REG_A0]&0xff);
-      fflush(vm->out);
+      if(!vm->bufferout)
+        fflush(vm->out);
     }
     break;
   case 10:

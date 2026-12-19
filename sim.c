@@ -20,6 +20,7 @@
   "-e: Echo to stderr the instructions being executed\n" \
   "-i COUNT: Abort if executed more than COUNT instructions\n" \
   "-x: Print a small summary at the end with total instruction excd\n" \
+  "-u: Output is unbuffered (flush on each write)\n" \
   "\n"
 
 int main(int argc, char **args) {
@@ -29,13 +30,18 @@ int main(int argc, char **args) {
   struct Image image = { .data = NULL, .len = 0 };
   struct VmState vm = { .mem = NULL, .memsz = 0 };
   int memsz = 1<<16, defsp = 0x3ffc, defgp = 0x1800, defpc = 0;
-  bool quiet = false, echo = false, summary = false;
+  bool quiet = false, echo = false, summary = false, bufferout = true;
   int maxinst = -1, instrcount = 0;
 
+
   while(!doneargs) {
-    switch(getopt(argc, args, "hdeqxi:m:s:g:p:")) {
+    switch(getopt(argc, args, "hdeqxui:m:s:g:p:")) {
     case 'x':
       summary = true;
+      break;
+
+    case 'u':
+      bufferout = false;
       break;
 
     case 'e':
@@ -140,6 +146,7 @@ int main(int argc, char **args) {
   vm.def_sp = defsp;
   vm.def_gp = defgp;
   vm.def_pc = defpc;
+  vm.bufferout = bufferout;
   vm_reset(&vm);
 
   while(!vm.halted) {
