@@ -7,6 +7,8 @@ export type machine = struct {
 	def_pc: u32,
 	def_sp: u32,
 	def_gp: u32,
+	halted: bool,
+	
 };
 
 
@@ -17,7 +19,8 @@ export fn new(memsz: u32 = 1<<14, img: ([]u8 | void) = void) machine = machine {
 	regs = [0...],
 	def_pc = 0,
 	def_sp = 0x3ffc,
-	def_gp = 0x1800
+	def_gp = 0x1800,
+	halted = false,
 };
 
 fn init_memory(mem: []u8, img: ([]u8 | void)) []u8 = {
@@ -33,11 +36,13 @@ fn init_memory(mem: []u8, img: ([]u8 | void)) []u8 = {
 // resets the state of the machine, i.e: set all registers to zero
 // except the stack and global pointers (which are set to their default values)
 // and the pc is set to its default value
+// also sets the halted state to false
 export fn reset(m: *machine) void = {
 	m.pc = m.def_pc;
 	m.regs[..] = [0...];
 	m.regs[28] = m.def_gp;
 	m.regs[29] = m.def_sp;
+	m.halted = false;
 };
 
 // peek a word from memory, if the address is not 4-aligned then the
@@ -72,3 +77,119 @@ export fn pokew(m: *machine, addr: u32, data: u32) void = {
 		base[i] = ((data>>(8*i))&0xffu32):u8;
 	};
 };
+
+// peek the currenlty pointed instruction
+export fn peeki(m: *machine) instruction =
+	decode(peekw(m, m.pc));
+
+
+fn handle_syscall(m: *machine) void = {
+	void;
+};
+
+// execute the current instruction, sets halt on done
+export fn step(m: *machine) void = {
+	let i = peeki(m);
+
+	let o = i.op;
+	let f = i.funct;
+	let rd = i.rd;
+	let rs = i.rs;
+	let rt = i.rt;
+	let imm = i.imm;
+	let shamt = i.shamt;
+
+	if(o==0) {
+		// Arithmetic on registers
+
+		switch(f) {
+		case 0x20 => // add
+			m.regs[rd] = m.regs[rs] + m.regs[rt];
+		case 0x21 => // addu
+			m.regs[rd] = m.regs[rs] + m.regs[rt];
+		case 0x22 => // sub
+			m.regs[rd] = m.regs[rs] - m.regs[rt];
+		case 0x24 => // and
+			m.regs[rd] = m.regs[rs] & m.regs[rt];
+		case 0x25 => // or
+			m.regs[rd] = m.regs[rs] | m.regs[rt];
+		case 0x2A => // slt
+			m.regs[rd] = if(m.regs[rs] < m.regs[rt]) 1u32 else 0u32;
+		case 0x00 => // sll
+			m.regs[rd] = m.regs[rt] << shamt;
+		case 0x02 => // srl
+			m.regs[rd] = m.regs[rt] >> shamt;
+		case 0x08 => // jr
+			m.pc = m.regs[rs];
+		case 0x0C => // syscall
+			handle_syscall(m);
+		case =>
+			// Invalid instruction
+			m.halted = true;
+		};
+
+
+		m.regs[0] = 0;
+		
+		return;
+	};
+
+	// Others
+	switch(o) {
+	case 0x08 => // addi
+		m.regs[rt] = m.regs[rs] + sign_ext(imm);
+	case 0x0A => // slti
+		m.regs[rt] = if(m.regs[rs] < sign_ext(imm)) 1 else 0;
+	case 0x0C => // andi
+		m.regs[rt] = m.regs[rs] & zero_ext(imm);
+	case 0x0D => // ori
+		m.regs[rt] = m.regs[rs] | zero_ext(imm);
+	case 0x0F => // lui
+		m.regs[rt] = imm<<16;
+	case 0x23 => // lw
+		m.regs[rt] = peekw(m, sign_ext(imm) + m.regs[rs]);
+	case 0x2B => // sw
+		pokew(m, sign_ext(imm) + m.regs[rs], m.regs[rt]);
+	case 0x20 => // lb
+		m.regs[rt] = sign_ext8(peekb(m, sign_ext(imm) + m.regs[rs]));
+	case 0x24 => // lbu
+		m.regs[rt] = peekb(m, sign_ext(imm) + m.regs[rs]);
+	case 0x28 => // sb
+		pokeb(m, sign_ext(imm) + m.regs[rs], m.regs[rt]&0xff);
+	case 0x04 => // beq
+		if(m.regs[rs] == m.regs[rt]) {
+			m.pc += sign_ext(imm)<<2;
+		};
+	case 0x05 => // bne
+		if(m.regs[rs] != m.regs[rt]) {
+			m.pc += sign_ext(imm)<<2;
+		};
+	case 0x02 => // jump
+		m.pc = (m.pc & (0b1111<<28)) | (i.addr<<2);
+	case 0x03 => // jal
+		m.regs[31] = m.pc;
+		m.pc = (m.pc & (0b1111<<28)) | (i.addr<<2);
+	case 0x09 => // addiu
+		m.regs[rt] = m.regs[rs] + sign_ext(imm);
+	case =>
+		// Invalid instruction
+		m.halted = true;
+	};
+
+	m.regs[0] = 0;
+};
+
+
+fn sign_ext(n: u32) u32 = {
+	let bit = (n>>15)&1;
+	return ((-bit)<<16) | n&0xff;
+};
+
+fn zero_ext(n: u32) u32 = n&0xffff;
+
+fn sign_ext8(n: u32) u32 = {
+	let bit = (n>>7)&1;
+	return ((-bit)<<8) | n&0xf;
+};
+
+fn zero_ext8(n: u32) u32 = n&0xff;
