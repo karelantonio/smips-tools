@@ -91,6 +91,8 @@ fn handle_syscall(m: *machine) void = {
 export fn step(m: *machine) void = {
 	let i = peeki(m);
 
+	m.pc += 4;
+
 	let o = i.op;
 	let f = i.funct;
 	let rd = i.rd;
@@ -193,3 +195,9 @@ fn sign_ext8(n: u32) u32 = {
 };
 
 fn zero_ext8(n: u32) u32 = n&0xff;
+
+// Free the resources associated with the machine (just free
+// the memory), the output stream is not closed, but flushed (TODO)
+export fn finish(m: *machine) void = {
+	free(m.mem);
+};

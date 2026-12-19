@@ -34,57 +34,57 @@ export fn strinstr(instr: *instruction) str = {
 	let f = instr.funct;
 
 	let s = if(o==0x00 && f==0x20) {
-		yield fmt::bsprintf(buf, "and $%s, $%s, $%s", strreg(instr.rd), strreg(instr.rs), strreg(instr.rt));
+		yield fmt::bsprintf(buf, "and ${}, ${}, ${}", strreg(instr.rd), strreg(instr.rs), strreg(instr.rt));
 	}else if(o==0x00 && f==0x22) {
-		yield fmt::bsprintf(buf, "sub $%s, $%s, $%s", strreg(instr.rd), strreg(instr.rs), strreg(instr.rt));
+		yield fmt::bsprintf(buf, "sub ${}, ${}, ${}", strreg(instr.rd), strreg(instr.rs), strreg(instr.rt));
 	}else if(o==0x00 && f==0x24) {
-		yield fmt::bsprintf(buf, "and $%s, $%s, $%s", strreg(instr.rd), strreg(instr.rs), strreg(instr.rt));
+		yield fmt::bsprintf(buf, "and ${}, ${}, ${}", strreg(instr.rd), strreg(instr.rs), strreg(instr.rt));
 	}else if(o==0x00 && f==0x25) {
-		yield fmt::bsprintf(buf, "or $%s, $%s, $%s", strreg(instr.rd), strreg(instr.rs), strreg(instr.rt));
+		yield fmt::bsprintf(buf, "or ${}, ${}, ${}", strreg(instr.rd), strreg(instr.rs), strreg(instr.rt));
 	}else if(o==0x00 && f==0x2a) {
-		yield fmt::bsprintf(buf, "slt $%s, $%s, $%s", strreg(instr.rd), strreg(instr.rs), strreg(instr.rt));
+		yield fmt::bsprintf(buf, "slt ${}, ${}, ${}", strreg(instr.rd), strreg(instr.rs), strreg(instr.rt));
 	}else if(o==0x00 && f==0x00) {
-		yield fmt::bsprintf(buf, "sll $%s, $%s, %d", strreg(instr.rd), strreg(instr.rs), instr.shamt);
+		yield fmt::bsprintf(buf, "sll ${}, ${}, {}", strreg(instr.rd), strreg(instr.rs), instr.shamt);
 	}else if(o==0x00 && f==0x02) {
-		yield fmt::bsprintf(buf, "srl $%s, $%s, %d", strreg(instr.rd), strreg(instr.rs), instr.shamt);
+		yield fmt::bsprintf(buf, "srl ${}, ${}, {}", strreg(instr.rd), strreg(instr.rs), instr.shamt);
 	}else if(o==0x00 && f==0x22) {
-		yield fmt::bsprintf(buf, "sub $%s, $%s, $%s", strreg(instr.rd), strreg(instr.rs), strreg(instr.rt));
+		yield fmt::bsprintf(buf, "sub ${}, ${}, ${}", strreg(instr.rd), strreg(instr.rs), strreg(instr.rt));
 	}else if(o==0x08) {
-		yield fmt::bsprintf(buf, "addi $%s, $%s, %d", strreg(instr.rt), strreg(instr.rs), instr.imm);
+		yield fmt::bsprintf(buf, "addi ${}, ${}, {}", strreg(instr.rt), strreg(instr.rs), instr.imm);
 	}else if(o==0x0A) {
-		yield fmt::bsprintf(buf, "slti $%s, $%s, %d", strreg(instr.rt), strreg(instr.rs), instr.imm);
+		yield fmt::bsprintf(buf, "slti ${}, ${}, {}", strreg(instr.rt), strreg(instr.rs), instr.imm);
 	}else if(o==0x0C) {
-		yield fmt::bsprintf(buf, "andi $%s, $%s, %d", strreg(instr.rt), strreg(instr.rs), instr.imm);
+		yield fmt::bsprintf(buf, "andi ${}, ${}, {}", strreg(instr.rt), strreg(instr.rs), instr.imm);
 	}else if(o==0x0D) {
-		yield fmt::bsprintf(buf, "ori $%s, $%s, %d", strreg(instr.rt), strreg(instr.rs), instr.imm);
+		yield fmt::bsprintf(buf, "ori ${}, ${}, {}", strreg(instr.rt), strreg(instr.rs), instr.imm);
 	}else if(o==0x0F) {
-		yield fmt::bsprintf(buf, "lui $%s, %d", strreg(instr.rt), instr.imm);
+		yield fmt::bsprintf(buf, "lui ${}, {}", strreg(instr.rt), instr.imm);
 	}else if(o==0x23) {
-		yield fmt::bsprintf(buf, "lw $%s, %d($%s)", strreg(instr.rt), instr.imm, strreg(instr.rs));
+		yield fmt::bsprintf(buf, "lw ${}, {}(${})", strreg(instr.rt), instr.imm, strreg(instr.rs));
 	}else if(o==0x2B) {
-		yield fmt::bsprintf(buf, "sw $%s, %d($%s)", strreg(instr.rt), instr.imm, strreg(instr.rs));
+		yield fmt::bsprintf(buf, "sw ${}, {}(${})", strreg(instr.rt), instr.imm, strreg(instr.rs));
 	}else if(o==0x20) {
-		yield fmt::bsprintf(buf, "lb $%s, %d($%s)", strreg(instr.rt), instr.imm, strreg(instr.rs));
+		yield fmt::bsprintf(buf, "lb ${}, {}(${})", strreg(instr.rt), instr.imm, strreg(instr.rs));
 	}else if(o==0x24) {
-		yield fmt::bsprintf(buf, "lbu $%s, %d($%s)", strreg(instr.rt), instr.imm, strreg(instr.rs));
+		yield fmt::bsprintf(buf, "lbu ${}, {}(${})", strreg(instr.rt), instr.imm, strreg(instr.rs));
 	}else if(o==0x28) {
-		yield fmt::bsprintf(buf, "sb $%s, %d($%s)", strreg(instr.rt), instr.imm, strreg(instr.rs));
+		yield fmt::bsprintf(buf, "sb ${}, {}(${})", strreg(instr.rt), instr.imm, strreg(instr.rs));
 	}else if(o==0x04) {
-		yield fmt::bsprintf(buf, "beq $%s, $%s, %d", strreg(instr.rs), strreg(instr.rt), instr.imm);
+		yield fmt::bsprintf(buf, "beq ${}, ${}, {}", strreg(instr.rs), strreg(instr.rt), instr.imm);
 	}else if(o==0x05) {
-		yield fmt::bsprintf(buf, "bne $%s, $%s, %d", strreg(instr.rs), strreg(instr.rt), instr.imm);
+		yield fmt::bsprintf(buf, "bne ${}, ${}, {}", strreg(instr.rs), strreg(instr.rt), instr.imm);
 	}else if(o==0x02) {
-		yield fmt::bsprintf(buf, "j %d", instr.addr);
+		yield fmt::bsprintf(buf, "j {}", instr.addr);
 	}else if(o==0x03) {
-		yield fmt::bsprintf(buf, "jal %d", instr.addr);
+		yield fmt::bsprintf(buf, "jal {}", instr.addr);
 	}else if(o==0x00 && f==0x08) {
-		yield fmt::bsprintf(buf, "jr $%s", strreg(instr.rs));
+		yield fmt::bsprintf(buf, "jr ${}", strreg(instr.rs));
 	}else if(o==0x00 && f==0x0C) {
 		yield fmt::bsprintf(buf, "syscall");
 	}else if(o==0x00 && f==0x21) {
-		yield fmt::bsprintf(buf, "addu $%s, $%s, $%s", strreg(instr.rd), strreg(instr.rs), strreg(instr.rt));
+		yield fmt::bsprintf(buf, "addu ${}, ${}, ${}", strreg(instr.rd), strreg(instr.rs), strreg(instr.rt));
 	}else if(o==0x09) {
-		yield fmt::bsprintf(buf, "addiu $%s, $%s, %d", strreg(instr.rt), strreg(instr.rs), instr.imm);
+		yield fmt::bsprintf(buf, "addiu ${}, ${}, {}", strreg(instr.rt), strreg(instr.rs), instr.imm);
 	}else{
 		yield fmt::bsprintf(buf, "");
 	};

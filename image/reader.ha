@@ -93,17 +93,17 @@ fn read_v2_0(in: io::handle, header: *strings::tokenizer) ([]u8 | !io::error | !
 		// First should be an offset
 		for(let item => read_v2_item(&tks)?){
 			match(item){
-			case let n: i32 =>
+			case let n: u32 =>
 				// if(n>=256) {
 				// 	return parse_error::INVALID_CONTENT;
 				// };
 				// silently ignore, this is not the end of the world
 				append(bld, n: u8)!;
-			case let rep: (i32, i32) =>
+			case let rep: (u32, u32) =>
 				// if(rep.0>=256) {
 				// 	return parse_error::INVALID_CONTENT;
 				// };
-				for(let i = 0i32; i<rep.1; i+=1) {
+				for(let i = 0u32; i<rep.1; i+=1) {
 					append(bld, rep.0: u8)!;
 				};
 			case => abort("unreachable");
@@ -117,7 +117,7 @@ fn read_v2_0(in: io::handle, header: *strings::tokenizer) ([]u8 | !io::error | !
 
 // read an item (version v2.0), i.e: either a single byte
 // or a repeated byte
-fn read_v2_item(tk: *strings::tokenizer) (i32 | (i32, i32) | !parse_error | done) = {
+fn read_v2_item(tk: *strings::tokenizer) (u32 | (u32, u32) | !parse_error | done) = {
 	let s = match(next_token_nws(tk)){
 	case let s: str => yield s;
 	case done => return done;
@@ -127,19 +127,19 @@ fn read_v2_item(tk: *strings::tokenizer) (i32 | (i32, i32) | !parse_error | done
 
 	// Convert the left one to an integer
 	if(r=="") {
-		match(strconv::stoi32(l, strconv::base::HEX)){
-		case let n: i32 => return n;
+		match(strconv::stou32(l, strconv::base::HEX)){
+		case let n: u32 => return n;
 		case => return parse_error::INVALID_CONTENT;
 		};
 	}else{
 		// Repeated byte
-		let amount = match(strconv::stoi32(l, strconv::base::DEC)){
-		case let n: i32 => yield n;
+		let amount = match(strconv::stou32(l, strconv::base::DEC)){
+		case let n: u32 => yield n;
 		case => return parse_error::INVALID_CONTENT;
 		};
 		
-		match(strconv::stoi32(r, strconv::base::HEX)){
-		case let num: i32 => return (num, amount);
+		match(strconv::stou32(r, strconv::base::HEX)){
+		case let num: u32 => return (num, amount);
 		case => return parse_error::INVALID_CONTENT;
 		};
 	};
@@ -231,8 +231,8 @@ fn read_v3_0(in: io::handle, header: *strings::tokenizer) ([]u8 | !io::error | !
 			yield left;
 		}else{
 			// Process offset
-			match(strconv::stoi32(left)){
-			case let n: i32 => ptr = n: u32 * (if(siz==wdsize::WORDS) 4u32 else 1u32);
+			match(strconv::stou32(left)){
+			case let n: u32 => ptr = n * (if(siz==wdsize::WORDS) 4u32 else 1u32);
 			case => return parse_error::INVALID_CONTENT;
 			};
 
@@ -245,8 +245,8 @@ fn read_v3_0(in: io::handle, header: *strings::tokenizer) ([]u8 | !io::error | !
 		for(let word => next_token_nws(&words)){
 			// Convert to a number
 			// TODO: Strip prefix (0x)
-			match(strconv::stoi32(word, strconv::base::HEX)){
-			case let n: i32 => write_word(&data, ptr, n: u32, siz);
+			match(strconv::stou32(word, strconv::base::HEX)){
+			case let n: u32 => write_word(&data, ptr, n: u32, siz);
 			case => return parse_error::INVALID_CONTENT;
 			};
 
