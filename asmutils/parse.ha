@@ -96,11 +96,11 @@ fn splitdirective(s: str) (str | void) = {
 export fn strerror(err: parse_error) str = {
 	static let buf: [1024]u8 = @undefined;
 
-	return match(err.msg){
+	return switch(err.msg){
 	case parse_error_ty::UNKNOWN_DIRECTIVE =>
-		yield fmt::bsprintf(buf, "(line {}) unknown directive: {}", err.lineno, err.arg)!;
+		yield fmt::bsprintf(buf, "(line {}) unknown directive: {}", err.line, err.arg)!;
 	case parse_error_ty::DIRECTIVE_RECEIVES_NO_ARGS =>
-		yield fmt::bsprintf(buf, "(line {}) directive .{} receives no args", err.lineno, err.arg)!;
+		yield fmt::bsprintf(buf, "(line {}) directive .{} receives no args", err.line, err.arg)!;
 	case => abort("unreachable");
 	};
 };
