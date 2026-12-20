@@ -17,7 +17,7 @@ export fn main() void = {
 		('g', "GP", "Set the default global pointer"),
 		('i', "INSTR", "Stop if execution takes at most INSTR instructions"),
 		('v', "Enable verbose mode"),
-		("image", "The memory image")
+		"image.hex"
 	);
 	defer getopt::finish(&cmd);
 
