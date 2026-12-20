@@ -66,6 +66,9 @@ fn handledirective(name: str, args: *strings::tokenizer, lineno: size) (item | !
 		};
 		return void: text_section;
 	}else if(name=="data"){
+		if(!(strings::next_token(args) is done)){
+			return parse_error { line=lineno, msg=parse_error_ty::DIRECTIVE_RECEIVES_NO_ARGS, arg=name };
+		};
 		return void: data_section;
 	}else{
 		return parse_error { line=lineno, msg=parse_error_ty::UNKNOWN_DIRECTIVE, arg=name };
@@ -97,7 +100,7 @@ export fn strerror(err: parse_error) str = {
 	case parse_error_ty::UNKNOWN_DIRECTIVE =>
 		yield fmt::bsprintf(buf, "(line {}) unknown directive: {}", err.lineno, err.arg)!;
 	case parse_error_ty::DIRECTIVE_RECEIVES_NO_ARGS =>
-		yield fmt::bsprintf(buf, "(line {}) directive {} receives no args", err.lineno, err.arg)!;
+		yield fmt::bsprintf(buf, "(line {}) directive .{} receives no args", err.lineno, err.arg)!;
 	case => abort("unreachable");
 	};
 };
