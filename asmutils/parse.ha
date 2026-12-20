@@ -1,4 +1,5 @@
 use strings;
+use fmt;
 
 // error type, see [[parse_error]]
 export type parse_error_ty = enum {
@@ -90,5 +91,13 @@ fn splitdirective(s: str) (str | void) = {
 // Convert error to string, statically allocated, may be
 // rewritten in subsequent calls
 export fn strerror(err: parse_error) str = {
-	abort();
+	static let buf: [1024]u8 = @undefined;
+
+	return match(err.msg){
+	case parse_error_ty::UNKNOWN_DIRECTIVE =>
+		yield fmt::bsprintf(buf, "(line {}) unknown directive: {}", err.lineno, err.arg)!;
+	case parse_error_ty::DIRECTIVE_RECEIVES_NO_ARGS =>
+		yield fmt::bsprintf(buf, "(line {}) directive {} receives no args", err.lineno, err.arg)!;
+	case => abort("unreachable");
+	};
 };

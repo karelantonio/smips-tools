@@ -11,6 +11,3 @@ export type data_section = void;
 // .text
 export type text_section = void;
 
-export fn strinstr(i: instruction) str = {
-	abort();
-};
