@@ -231,7 +231,7 @@ fn read_v3_0(in: io::handle, header: *strings::tokenizer) ([]u8 | !io::error | !
 			yield left;
 		}else{
 			// Process offset
-			match(strconv::stou32(left)){
+			match(strconv::stou32(left, strconv::base::HEX)){
 			case let n: u32 => ptr = n * (if(siz==wdsize::WORDS) 4u32 else 1u32);
 			case => return parse_error::INVALID_CONTENT;
 			};
