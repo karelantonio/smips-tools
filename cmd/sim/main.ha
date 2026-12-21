@@ -139,7 +139,7 @@ export fn main() void = {
 			
 			log::printfln("-> {} -- PC={}, ${}={}, ${}={}, ${}={}", vm::strinstr(&i), machine.pc,
 					vm::strreg(i.rd), machine.regs[i.rd], vm::strreg(i.rs), machine.regs[i.rs],
-					vm::strreg(i.rt), machine.regs[i.rd]);
+					vm::strreg(i.rt), machine.regs[i.rt]);
 		};
 
 		vm::step(&machine);
