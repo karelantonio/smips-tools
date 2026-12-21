@@ -1,4 +1,5 @@
 use image;
+use io;
 
 export type machine = struct {
 	mem: []u8,
@@ -7,8 +8,9 @@ export type machine = struct {
 	def_pc: u32,
 	def_sp: u32,
 	def_gp: u32,
+	outp: (io::handle | void),
+	flush: bool,
 	halted: bool,
-	
 };
 
 
@@ -20,7 +22,9 @@ export fn new(memsz: u32 = 1<<14, img: ([]u8 | void) = void) machine = machine {
 	def_pc = 0,
 	def_sp = 0x3ffc,
 	def_gp = 0x1800,
+	outp = void,
 	halted = false,
+	flush = false,
 };
 
 fn init_memory(mem: []u8, img: ([]u8 | void)) []u8 = {
@@ -84,7 +88,17 @@ export fn peeki(m: *machine) instruction =
 
 
 fn handle_syscall(m: *machine) void = {
-	void;
+	switch(m.regs[2]){
+	case 11 =>
+		match(m.outp){
+		case let outp: io::handle =>
+			io::writeall(outp, [(m.regs[4]&0x7f): u8]: []u8)!;
+		case => void;
+		};
+	case 10 =>
+		m.halted = true;
+	case => void;
+	};
 };
 
 // execute the current instruction, sets halt on done

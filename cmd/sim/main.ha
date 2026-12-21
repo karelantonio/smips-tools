@@ -16,6 +16,8 @@ export fn main() void = {
 		('s', "SP", "Set the default stack pointer"),
 		('g', "GP", "Set the default global pointer"),
 		('i', "INSTR", "Stop if execution takes at most INSTR instructions"),
+		('q', "Disable syscall 11 (print)"),
+		('f', "Flush after syscall 11 (print)"),
 		('v', "Enable verbose mode"),
 		"image.hex"
 	);
@@ -27,6 +29,8 @@ export fn main() void = {
 	let defgp = 0x1800u32;
 	let maxinstr: i32 = -1;
 	let verbose = false;
+	let quiet = false;
+	let flushwr = false;
 
 	for(let opt .. cmd.opts) {
 		switch(opt.0){
@@ -63,6 +67,10 @@ export fn main() void = {
 			};
 		case 'v' =>
 			verbose = true;
+		case 'q' =>
+			quiet = true;
+		case 'f' =>
+			flushwr = true;
 		case => abort("unreachable");
 		};
 	};
@@ -107,6 +115,11 @@ export fn main() void = {
 	// Create the machine
 	let machine = vm::new(memsz, img);
 	defer vm::finish(&machine);
+
+	// Reset
+	if(!quiet) machine.outp = os::stdout;
+	machine.flush = flushwr;
+	vm::reset(&machine);
 
 	// Run the instructions
 	let cnt = 0: i32;
