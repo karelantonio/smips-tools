@@ -22,6 +22,14 @@ def IMM_ARITHM_LOG: [](str, u8) = [
 	("ori", 0x0D)
 ];
 
+def MEMINSTR: [](str, u8) = [
+	("lw", 0x23),
+	("sw", 0x2B),
+	("lb", 0x20),
+	("lbu", 0x24),
+	("sb", 0x28)
+];
+
 export fn assemble(val: instruction) ([]u8 | !parse_error) = {
 	static let buf: [12]u8 = @undefined;
 
@@ -51,6 +59,15 @@ export fn assemble(val: instruction) ([]u8 | !parse_error) = {
 	if(val.name == "syscall"){
 		buf[..4] = word_to_bytes(parse_syscall(val)?);
 		return buf[..4];
+	};
+
+
+	// check for memory instruction
+	for(let mi .. MEMINSTR){
+		if(mi.0 == val.name){
+			buf[..4] = word_to_bytes(parse_meminstr(val, mi.1)?);
+			return buf[..4];
+		};
 	};
 	
 
@@ -174,6 +191,49 @@ fn parse_syscall(val: instruction) (u32 | !parse_error) = {
 	};
 
 	return 0x0c;
+};
+
+fn parse_meminstr(val: instruction, opc: u8) (u32 | !parse_error) = {
+	// tokenize the args, again, again, AGAIN
+	let tk = strings::tokenize(strings::trim(val.args, ' ', ',', '\t'), " ,\t");
+
+	// First expect the target
+	let rt = match(next_nws(&tk)){
+	case let s: str => yield regfromstr(s, val.line)?;
+	case => return parse_error { line = val.line, arg = val.name, msg = parse_error_ty::MEMINSTRUCTION_BAD_FORMAT };
+	};
+
+	// Then we trim the unnecesary and split by parentheses
+	let rem = strings::trim(strings::remaining_tokens(&tk), ' ', ',', '\t');
+
+	// Cut by the first parentheses
+	if(!strings::contains(rem, '(')){
+		return parse_error { line = val.line, arg = val.name, msg = parse_error_ty::MEMINSTRUCTION_BAD_FORMAT };
+	};
+	let (imm, rem) = strings::cut(rem, "(");
+	let imm = strings::trim(imm, ' ', ',', '\t');
+
+	// Cut by the second parentheses
+	if(!strings::contains(rem, ')')){
+		return parse_error { line = val.line, arg = val.name, msg = parse_error_ty::MEMINSTRUCTION_BAD_FORMAT };
+	};
+	let (base, rem) = strings::cut(rem, ")");
+	let base = strings::trim(base, ' ', ',', '\t');
+
+	if(len(strings::trim(rem, ' ', ',', '\t'))!=0){
+		return parse_error { line = val.line, arg = val.name, msg = parse_error_ty::MEMINSTRUCTION_BAD_FORMAT };
+	};
+
+	// Now do the mappings
+	let imm = match(strconv::stoi32(imm)){
+	case let n: i32 => yield n: u32;
+	case => return parse_error { line = val.line, arg = imm, msg = parse_error_ty::MEMINSTRUCTION_BAD_DELTA };
+	};
+
+	let base = regfromstr(base, val.line)?;
+
+	// Now build the instruction
+	return (( (opc:u32<<10) | (base:u32<<5) | rt:u32 ) << 16) | (imm&0xffff);
 };
 
 

@@ -16,6 +16,8 @@ export type parse_error_ty = enum {
 	INVALID_NUMERIC_VALUE,
 	IINSTRUCTION_REQS_3_ARGS,
 	INSTRUCTION_REQS_NO_ARGS,
+	MEMINSTRUCTION_BAD_FORMAT,
+	MEMINSTRUCTION_BAD_DELTA
 };
 
 // An error while parsing, no need to free anything, data
@@ -154,6 +156,10 @@ export fn strerror(err: parse_error) str = {
 		yield fmt::bsprintf(buf, "(line {}) instruction {} requires exactly 3 arguments", err.line, err.arg)!;
 	case parse_error_ty::INSTRUCTION_REQS_NO_ARGS =>
 		yield fmt::bsprintf(buf, "(line {}) instruction {} requires no arguments", err.line, err.arg)!;
+	case parse_error_ty::MEMINSTRUCTION_BAD_FORMAT =>
+		yield fmt::bsprintf(buf, "(line {}) instruction {} must match the format: {} $REGISTER, DELTA($BASE)", err.line, err.arg, err.arg)!;
+	case parse_error_ty::MEMINSTRUCTION_BAD_DELTA =>
+		yield fmt::bsprintf(buf, "(line {}) memory instruction has a bad delta (immediate): {}, must be a valid number", err.line, err.arg)!;
 	case => abort("unreachable");
 	};
 };
