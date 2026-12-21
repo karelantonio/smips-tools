@@ -30,7 +30,7 @@ def MEMINSTR: [](str, u8) = [
 	("sb", 0x28)
 ];
 
-export fn assemble(val: instruction) ([]u8 | !parse_error) = {
+export fn assemble(val: instruction, lbls: [](str, size)) ([]u8 | !parse_error) = {
 	static let buf: [12]u8 = @undefined;
 
 	// check for arithmetic/logic
@@ -68,6 +68,23 @@ export fn assemble(val: instruction) ([]u8 | !parse_error) = {
 			buf[..4] = word_to_bytes(parse_meminstr(val, mi.1)?);
 			return buf[..4];
 		};
+	};
+
+
+	// check for jump/jal
+	if(val.name == "j"){
+		buf[..4] = word_to_bytes(parse_jump(val, lbls, 0x02)?);
+		return buf[..4];
+	};
+	if(val.name == "jal"){
+		buf[..4] = word_to_bytes(parse_jump(val, lbls, 0x03)?);
+		return buf[..4];
+	};
+
+	// Check for JR
+	if(val.name == "jr"){
+		buf[..4] = word_to_bytes(parse_jr(val)?);
+		return buf[..4];
 	};
 	
 
@@ -234,6 +251,34 @@ fn parse_meminstr(val: instruction, opc: u8) (u32 | !parse_error) = {
 
 	// Now build the instruction
 	return (( (opc:u32<<10) | (base:u32<<5) | rt:u32 ) << 16) | (imm&0xffff);
+};
+
+
+fn parse_jump(val: instruction, lbls: [](str, size), opc: u8) (u32 | !parse_error) = {
+	let arg = strings::trim(val.args, ' ', ',', '\t');
+
+	// search for that label
+	let pos: (void|size) = void;
+	for(let lbl .. lbls){
+		if(lbl.0==arg){
+			pos = lbl.1;
+			break;
+		};
+	};
+	
+	let pos = match(pos){
+	case let p: size => yield (p:u32)/4;
+	case => return parse_error { line = val.line, arg = arg, msg = parse_error_ty::LABEL_NOT_FOUND };
+	};
+
+	return (opc:u32<<26) | (pos&0x3ffffff);
+};
+
+
+fn parse_jr(val: instruction) (u32 | !parse_error) = {
+	let arg = strings::trim(val.args, ' ', ',', '\t');
+	let rs = regfromstr(arg, val.line)?;
+	return ( rs:u32<<21 ) | 8;
 };
 
 

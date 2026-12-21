@@ -17,7 +17,8 @@ export type parse_error_ty = enum {
 	IINSTRUCTION_REQS_3_ARGS,
 	INSTRUCTION_REQS_NO_ARGS,
 	MEMINSTRUCTION_BAD_FORMAT,
-	MEMINSTRUCTION_BAD_DELTA
+	MEMINSTRUCTION_BAD_DELTA,
+	LABEL_NOT_FOUND,
 };
 
 // An error while parsing, no need to free anything, data
@@ -160,6 +161,8 @@ export fn strerror(err: parse_error) str = {
 		yield fmt::bsprintf(buf, "(line {}) instruction {} must match the format: {} $REGISTER, DELTA($BASE)", err.line, err.arg, err.arg)!;
 	case parse_error_ty::MEMINSTRUCTION_BAD_DELTA =>
 		yield fmt::bsprintf(buf, "(line {}) memory instruction has a bad delta (immediate): {}, must be a valid number", err.line, err.arg)!;
+	case parse_error_ty::LABEL_NOT_FOUND =>
+		yield fmt::bsprintf(buf, "(line {}) label {} not found", err.line, err.arg)!;
 	case => abort("unreachable");
 	};
 };
