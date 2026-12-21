@@ -121,6 +121,31 @@ fn parse_rinstr_arithm_log(val: instruction, func: u8) (u32 | !parse_error) = {
 	case => return parse_error { line = val.line, arg = val.name, msg = parse_error_ty::RINSTRUCTION_REQS_3_ARGS };
 	};
 
+
+	let isshift = func==0 || func==2;
+
+	if(isshift){
+		// third one is a number
+		let trd = match(next_nws(&tk)){
+		case let s: str => yield s;
+		case => return parse_error { line = val.line, arg = val.name, msg = parse_error_ty::RINSTRUCTION_REQS_3_ARGS };
+		};
+
+		let trd = match(strconv::stou32(trd)){
+		case let n: u32 => yield n;
+		case => return parse_error { line = val.line, arg = trd, msg = parse_error_ty::INVALID_SHAMT };
+		};
+	
+		let bld = 0u32;
+		bld = (bld<<5); // rs
+		bld = (bld<<5) | snd; // rt
+		bld = (bld<<5) | fst; //rd
+		bld = (bld<<5) | trd&0b11111; // shamt
+		bld = (bld<<6) | func;
+
+		return bld;
+	};
+
 	let trd = match(next_nws(&tk)){
 	case let s: str => yield regfromstr(s, val.line)?;
 	case => return parse_error { line = val.line, arg = val.name, msg = parse_error_ty::RINSTRUCTION_REQS_3_ARGS };
@@ -131,14 +156,12 @@ fn parse_rinstr_arithm_log(val: instruction, func: u8) (u32 | !parse_error) = {
 	case => return parse_error { line = val.line, arg = val.name, msg = parse_error_ty::RINSTRUCTION_REQS_3_ARGS };
 	};
 
-	let isshift = func==0 || func==2;
-
 	// build the instruction
 	let bld = 0u32;
 	bld = (bld<<5) | snd; // rs
 	bld = (bld<<5) | trd; // rt
-	bld = if(isshift) bld<<5 else (bld<<5) | fst; //rd
-	bld = if(isshift) (bld<<5) | fst else bld<<5; // shamt
+	bld = (bld<<5) | fst; //rd
+	bld =  bld<<5; // shamt
 	bld = (bld<<6) | func;
 
 	return bld;
