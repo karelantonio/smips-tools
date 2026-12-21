@@ -7,6 +7,7 @@ use log;
 use strings;
 use asmutils;
 use strconv;
+use image;
 
 export fn main() void = {
 	let cmd = getopt::parse(os::args,
@@ -28,11 +29,11 @@ export fn main() void = {
 			io::close(&output)!;
 
 			// Open the file
-			match(os::open(opt.1, fs::flag::WRONLY)){
+			match(os::create(opt.1, 0o666)){
 			case let f: io::file =>
 				output = bufio::init(f, []: []u8, wrbuf, bufio::flag::MANAGED_HANDLE);
-			case let err: io::error =>
-				log::fatalf("Could not open file {}: {}", opt.1, io::strerror(err));
+			case let err: fs::error =>
+				log::fatalf("Could not open file {}: {}", opt.1, fs::strerror(err));
 			};
 		case 't' =>
 			match(strconv::stou32(opt.1)){
@@ -66,6 +67,7 @@ export fn main() void = {
 			log::fatal("Could not open input file:", io::strerror(err));
 		};
 	};
+	defer io::close(input)!;
 
 
 	// Read the whole file
@@ -127,4 +129,17 @@ export fn main() void = {
 		};
 	};
 
+	// no need to free those buffers :p
+	let full: []u8 = [];
+	let sz1 = data_off + len(sections[1]);
+	let sz2 = text_off + len(sections[0]);
+	let mxsz = if(sz1>sz2) sz1 else sz2;
+	append(full, [0...], mxsz)!;
+	full[data_off..data_off+len(sections[1])] = sections[1];
+	full[text_off..text_off+len(sections[0])] = sections[0];
+
+	// write the image
+	match(image::write(full, &output)){
+	case => void;
+	};
 };
