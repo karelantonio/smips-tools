@@ -11,3 +11,6 @@ export type data_section = void;
 // .text
 export type text_section = void;
 
+// .text
+export type label = str;
+

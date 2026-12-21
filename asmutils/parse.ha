@@ -15,7 +15,7 @@ export type parse_error = struct {
 	arg: str,
 };
 
-export type item = (instruction | data_section | text_section);
+export type item = (instruction | data_section | text_section | label);
 
 // parse the given string into a list of items
 export fn parse(text: str) ([]item | !parse_error) = {
@@ -34,8 +34,17 @@ export fn parse(text: str) ([]item | !parse_error) = {
 		// Now lets ignore the comment part, if any
 		let (line, _) = strings::cut(line, "#");
 
+		// Check for labels
+		let (left, right) = strings::cut(strings::trim(line), ":");
+		let line = if(len(right)!=0) {
+			append(items, left: label)!; // should check if this is a 'valid' label
+			yield right;
+		}else{
+			yield left;
+		};
+
 		// Now lets tokenize by spaces/strings
-		let wordtk = strings::tokenize(line, " ,\t");
+		let wordtk = strings::tokenize(strings::trim(line), " ,\t");
 
 		// First item, if any
 		let first = match(strings::next_token(&wordtk)){
