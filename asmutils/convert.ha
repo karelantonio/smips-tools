@@ -1,9 +1,11 @@
 use strings;
 use fmt;
 use utils::{next_nws};
+use strconv;
 
 def RINSTR_ARITHM_LOG: [](str, u8) = [
 	("add", 0x20),
+	("addu", 0x21),
 	("sub", 0x22),
 	("and", 0x24),
 	("or", 0x25),
@@ -12,13 +14,37 @@ def RINSTR_ARITHM_LOG: [](str, u8) = [
 	("srl", 0x02)
 ];
 
+def IMM_ARITHM_LOG: [](str, u8) = [
+	("addi", 0x08),
+	("addiu", 0x09),
+	("slti", 0x0A),
+	("andi", 0x0C),
+	("ori", 0x0D)
+];
+
 export fn assemble(val: instruction) ([]u8 | !parse_error) = {
 	static let buf: [12]u8 = @undefined;
+
+	// check for arithmetic/logic
 	for(let rinstral .. RINSTR_ARITHM_LOG){
 		if(val.name == rinstral.0){
 			buf[..4] = word_to_bytes(parse_rinstr_arithm_log(val, rinstral.1)?);
 			return buf[..4];
 		};
+	};
+
+	// check for immediate arithmetic/logic
+	for(let imm .. IMM_ARITHM_LOG){
+		if(val.name == imm.0){
+			buf[..4] = word_to_bytes(parse_imm_airthm_log(val, imm.1)?);
+			return buf[..4];
+		};
+	};
+
+	// check for lui
+	if(val.name == "lui"){
+		buf[..4] = word_to_bytes(parse_lui(val)?);
+		return buf[..4];
 	};
 
 	return parse_error { arg = val.name, line = val.line, msg = parse_error_ty::UNKNOWN_INSTRUCTION };
@@ -66,6 +92,67 @@ fn parse_rinstr_arithm_log(val: instruction, func: u8) (u32 | !parse_error) = {
 	bld = (bld<<6) | func;
 
 	return bld;
+};
+
+
+fn parse_imm_airthm_log(val: instruction, opc: u8) (u32 | !parse_error) = {
+	// tokenize the args
+	let tk = strings::tokenize(strings::trim(val.args, ' ', ',', '\t'), " ,\t");
+
+	let rt = match(next_nws(&tk)){
+	case let s: str => yield regfromstr(s, val.line)?;
+	case => return parse_error { line = val.line, arg = val.name, msg = parse_error_ty::IINSTRUCTION_REQS_3_ARGS };
+	};
+
+	let rs = match(next_nws(&tk)){
+	case let s: str => yield regfromstr(s, val.line)?;
+	case => return parse_error { line = val.line, arg = val.name, msg = parse_error_ty::IINSTRUCTION_REQS_3_ARGS };
+	};
+
+	let vals = match(next_nws(&tk)){
+	case let s: str => yield s;
+	case => return parse_error { line = val.line, arg = val.name, msg = parse_error_ty::IINSTRUCTION_REQS_3_ARGS };
+	};
+
+	match(next_nws(&tk)){
+	case done => void;
+	case => return parse_error { line = val.line, arg = val.name, msg = parse_error_ty::IINSTRUCTION_REQS_3_ARGS };
+	};
+
+	let num = match(strconv::stoi32(vals)){
+	case let n: i32 => yield n:u32&0xffff;
+	case => return parse_error { line = val.line, arg = vals, msg = parse_error_ty::INVALID_NUMERIC_VALUE };
+	};
+
+	return (( (opc:u32<<10) | (rs:u32<<5) | rt:u32 ) << 16) | num;
+};
+
+
+fn parse_lui(val: instruction) (u32 | !parse_error) = {
+	// tokenize the args, again
+	let tk = strings::tokenize(strings::trim(val.args, ' ', ',', '\t'), " ,\t");
+
+	let reg = match(next_nws(&tk)){
+	case let s: str => yield regfromstr(s, val.line)?;
+	case => return parse_error { line = val.line, arg = "", msg = parse_error_ty::LUI_HAS_TWO_ARGS };
+	};
+	
+	let vals = match(next_nws(&tk)){
+	case let s: str => yield s;
+	case => return parse_error { line = val.line, arg = "", msg = parse_error_ty::LUI_HAS_TWO_ARGS };
+	};
+
+	match(next_nws(&tk)){
+	case done => void;
+	case => return parse_error { line = val.line, arg = "", msg = parse_error_ty::LUI_HAS_TWO_ARGS };
+	};
+
+	let num = match(strconv::stoi32(vals)){
+	case let n: i32 => yield n:u32&0xffff;
+	case => return parse_error { line = val.line, arg = vals, msg = parse_error_ty::INVALID_NUMERIC_VALUE };
+	};
+
+	return (( (0xfu32 << 10) | reg:u32 )<<16) | num;
 };
 
 

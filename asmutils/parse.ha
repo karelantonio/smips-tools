@@ -11,7 +11,10 @@ export type parse_error_ty = enum {
 	UNKNOWN_REGISTER_NAME,
 	UNKNOWN_INSTRUCTION,
 	RINSTRUCTION_REQS_3_ARGS,
-	WORD_DIRECTIVE_EXPECT_NUMBER
+	WORD_DIRECTIVE_EXPECT_NUMBER,
+	LUI_HAS_TWO_ARGS,
+	INVALID_NUMERIC_VALUE,
+	IINSTRUCTION_REQS_3_ARGS,
 };
 
 // An error while parsing, no need to free anything, data
@@ -141,6 +144,12 @@ export fn strerror(err: parse_error) str = {
 	case parse_error_ty::UNKNOWN_INSTRUCTION =>
 		yield fmt::bsprintf(buf, "(line {}) unknown instruction: {}", err.line, err.arg)!;
 	case parse_error_ty::RINSTRUCTION_REQS_3_ARGS =>
+		yield fmt::bsprintf(buf, "(line {}) instruction {} requires exactly 3 arguments", err.line, err.arg)!;
+	case parse_error_ty::LUI_HAS_TWO_ARGS =>
+		yield fmt::bsprintf(buf, "(line {}) 'lui' instruction requires exactly 2 arguments", err.line)!;
+	case parse_error_ty::INVALID_NUMERIC_VALUE =>
+		yield fmt::bsprintf(buf, "(line {}) invalid numeric value: {}", err.line, err.arg)!;
+	case parse_error_ty::IINSTRUCTION_REQS_3_ARGS=>
 		yield fmt::bsprintf(buf, "(line {}) instruction {} requires exactly 3 arguments", err.line, err.arg)!;
 	case => abort("unreachable");
 	};
