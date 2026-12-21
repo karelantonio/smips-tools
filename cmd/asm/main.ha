@@ -115,11 +115,14 @@ export fn main() void = {
 	// First pass is for detecting the labels
 	for(let item .. items){
 		match(item){
-		case asmutils::instruction =>
-			// XXX: Take into account pseudoinstructions that get
-			// translated to more than one instruction
+		case let instr: asmutils::instruction =>
 			// TODO: consider alignment?
-			sectionsoff[section] += 4;
+			match(asmutils::assemble(instr, labels, sectionsoff[section]+len(sections[section]) )){
+			case let b: []u8 =>
+				sectionsoff[section] += len(b):u32;
+			case let err: asmutils::parse_error =>
+				void; // ignore
+			};
 		case asmutils::text_section => section = 0;
 		case asmutils::data_section => section = 1;
 		case asmutils::word_directive =>
