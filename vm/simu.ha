@@ -198,7 +198,7 @@ export fn step(m: *machine) void = {
 
 fn sign_ext(n: u32) u32 = {
 	let bit = (n>>15)&1;
-	return ((-bit)<<16) | n&0xff;
+	return ((-bit)<<16) | n&0xffff;
 };
 
 fn zero_ext(n: u32) u32 = n&0xffff;
