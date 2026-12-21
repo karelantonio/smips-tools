@@ -34,7 +34,7 @@ export fn strinstr(instr: *instruction) str = {
 	let f = instr.funct;
 
 	let s = if(o==0x00 && f==0x20) {
-		yield fmt::bsprintf(buf, "and ${}, ${}, ${}", strreg(instr.rd), strreg(instr.rs), strreg(instr.rt));
+		yield fmt::bsprintf(buf, "add ${}, ${}, ${}", strreg(instr.rd), strreg(instr.rs), strreg(instr.rt));
 	}else if(o==0x00 && f==0x22) {
 		yield fmt::bsprintf(buf, "sub ${}, ${}, ${}", strreg(instr.rd), strreg(instr.rs), strreg(instr.rt));
 	}else if(o==0x00 && f==0x24) {
