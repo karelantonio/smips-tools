@@ -1,0 +1,53 @@
+# smips-tools
+
+Pequeñas utilidades relacionadas con el proyecto de arquitectura de
+computadoras. Por ahora solo cuenta con:
+
+* Un simulador (funcional aunque preferiría testearlo un poco más)
+* Un ensamblador MUY Básico capaz de ensamblar solo cosas sencillitas
+
+Aunque no tengo mucho pronosticado estaría interesante añadir:
+
+* Permitir hacer un "depurador" en el simulador, id est: que permita correr paso
+a paso las instrucciones, y modificar registros/memoria a voluntad del usuario,
+quizá añadir soporte para puntos de ruptura y demás cositas chulas.
+* Añadirle algunas syscalls adicionales, como leer del teclado, escribir
+en un socket o, incluso, permitirle leer y escribir ficheros.
+* Un compilador de B o de C (C89)
+
+El simulador diría que está actualmente en un 80%, le falta correr muchos
+casos de prueba y comparar los resultados con los de Mars, al igual que en
+el proyecto de AC. Y el ensamblador falta añadir soporte para pseudoinstrucciones,
+al menos "li" y "la", algunas directivas como "ascii", "asciiz", y permitir
+más de un valor en "word". Hay algunas cosas que, por como esta implementado
+todo actualmente requerirán un cambio no tan trivial (o al menos no tan bonito),
+por ejemplo, "asciiz" puede que obtenga un argumento "picado a la mitad", si
+es que la cadena especificada contiene un caracter de almohadilla.
+
+El analizador sintáctico es un asco, simple y llanamente, rehacerlo de cero
+creo que es la única solución.
+
+Bueno, sin punto final.
+
+# Cómo utilizar
+
+```sh
+make all
+
+# Para correr una imagen
+./smips-sim ARCHIVO.hex
+
+# Para ensamblar y correr un archivo de ensamblador
+./smips-asm -o imagen.hex ARCHIVO.asm
+./smips-sim ARCHIVO.asm
+
+# Para correr solo 10 instrucciones
+./smips-sim -i 10 ARCHIVO.hex
+
+# Para ensamblar y correr un programa dado, con el segmento
+# de texto en la dirección 0x1000, el segmento de dato en la
+# dirección 0xf000 y con 16 MiB de memoria, ahh y el puntero
+# de pila en 0xfffffc y el global en 0xf0000
+./smips-asm -o imagen.hex -t 0x1000 -d 0xf000 ARCHIVO.asm
+./smips-sim -p 0x1000 -m 0x1000000 -s 0xffffffc -g 0xf0000 imagen.hex
+```
