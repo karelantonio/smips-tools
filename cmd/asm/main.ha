@@ -6,8 +6,8 @@ use fs;
 use log;
 use strings;
 use asmutils;
-use strconv;
 use image;
+use utils::{stoi32ab};
 
 export fn main() void = {
 	let cmd = getopt::parse(os::args,
@@ -36,13 +36,13 @@ export fn main() void = {
 				log::fatalf("Could not open file {}: {}", opt.1, fs::strerror(err));
 			};
 		case 't' =>
-			match(strconv::stou32(opt.1)){
-			case let n: u32 => text_off = n;
+			match(stoi32ab(opt.1)){
+			case let n: i32 => text_off = n:u32;
 			case => log::fatal("Text offset is invalid");
 			};
 		case 'd' =>
-			match(strconv::stou32(opt.1)){
-			case let n: u32 => data_off = n;
+			match(stoi32ab(opt.1)){
+			case let n: i32 => data_off = n:u32;
 			case => log::fatal("Data offset is invalid");
 			};
 		case => abort("unreachable");

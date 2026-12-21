@@ -1,7 +1,6 @@
 use strings;
 use fmt;
-use utils::{next_nws};
-use strconv;
+use utils::{next_nws, stoi32ab};
 
 def RINSTR_ARITHM_LOG: [](str, u8) = [
 	("add", 0x20),
@@ -131,8 +130,8 @@ fn parse_rinstr_arithm_log(val: instruction, func: u8) (u32 | !parse_error) = {
 		case => return parse_error { line = val.line, arg = val.name, msg = parse_error_ty::RINSTRUCTION_REQS_3_ARGS };
 		};
 
-		let trd = match(strconv::stou32(trd)){
-		case let n: u32 => yield n;
+		let trd = match(stoi32ab(trd)){
+		case let n: i32 => yield n:u32;
 		case => return parse_error { line = val.line, arg = trd, msg = parse_error_ty::INVALID_SHAMT };
 		};
 	
@@ -192,7 +191,7 @@ fn parse_imm_airthm_log(val: instruction, opc: u8) (u32 | !parse_error) = {
 	case => return parse_error { line = val.line, arg = val.name, msg = parse_error_ty::IINSTRUCTION_REQS_3_ARGS };
 	};
 
-	let num = match(strconv::stoi32(vals)){
+	let num = match(stoi32ab(vals)){
 	case let n: i32 => yield n:u32&0xffff;
 	case => return parse_error { line = val.line, arg = vals, msg = parse_error_ty::INVALID_NUMERIC_VALUE };
 	};
@@ -220,7 +219,7 @@ fn parse_lui(val: instruction) (u32 | !parse_error) = {
 	case => return parse_error { line = val.line, arg = "", msg = parse_error_ty::LUI_HAS_TWO_ARGS };
 	};
 
-	let num = match(strconv::stoi32(vals)){
+	let num = match(stoi32ab(vals)){
 	case let n: i32 => yield n:u32&0xffff;
 	case => return parse_error { line = val.line, arg = vals, msg = parse_error_ty::INVALID_NUMERIC_VALUE };
 	};
@@ -274,7 +273,7 @@ fn parse_meminstr(val: instruction, opc: u8) (u32 | !parse_error) = {
 	};
 
 	// Now do the mappings
-	let imm = match(strconv::stoi32(imm)){
+	let imm = match(stoi32ab(imm)){
 	case let n: i32 => yield n: u32;
 	case => return parse_error { line = val.line, arg = imm, msg = parse_error_ty::MEMINSTRUCTION_BAD_DELTA };
 	};

@@ -7,6 +7,7 @@ use fs;
 use image;
 use io;
 use vm;
+use utils::{stoi32ab};
 
 export fn main() void = {
 	let cmd = getopt::parse(os::args,
@@ -35,7 +36,7 @@ export fn main() void = {
 	for(let opt .. cmd.opts) {
 		switch(opt.0){
 		case 'm' =>
-			match(strconv::stoi32(opt.1)){
+			match(stoi32ab(opt.1)){
 			case let n: i32 => {
 				memsz = n: u32;
 
@@ -46,22 +47,22 @@ export fn main() void = {
 			case => log::fatalf("Invalid memory size: {}", opt.1);
 			};
 		case 'p' =>
-			match(strconv::stoi32(opt.1)){
+			match(stoi32ab(opt.1)){
 			case let n: i32 => defpc = n: u32;
 			case => log::fatalf("Invalid PC: {}", opt.1);
 			};
 		case 's' =>
-			match(strconv::stoi32(opt.1)){
+			match(stoi32ab(opt.1)){
 			case let n: i32 => defsp = n: u32;
 			case => log::fatalf("Invalid SP: {}", opt.1);
 			};
 		case 'g' =>
-			match(strconv::stoi32(opt.1)){
+			match(stoi32ab(opt.1)){
 			case let n: i32 => defgp = n: u32;
 			case => log::fatalf("Invalid GP: {}", opt.1);
 			};
 		case 'i' =>
-			match(strconv::stoi32(opt.1)){
+			match(stoi32ab(opt.1)){
 			case let n: i32 => maxinstr = n;
 			case => log::fatalf("Invalid max instructions: {}", opt.1);
 			};

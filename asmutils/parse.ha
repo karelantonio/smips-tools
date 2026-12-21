@@ -1,7 +1,6 @@
 use strings;
 use fmt;
-use utils::{next_nws};
-use strconv;
+use utils::{next_nws, stoi32ab};
 
 // error type, see [[parse_error]]
 export type parse_error_ty = enum {
@@ -107,7 +106,7 @@ fn handledirective(name: str, args: *strings::tokenizer, lineno: size) (item | !
 		};
 
 		// convert value to a numeric one
-		let n = match(strconv::stoi32(val)){
+		let n = match(stoi32ab(val)){
 		case let n: i32 => yield n;
 		case => return parse_error { line=lineno, msg=parse_error_ty::WORD_DIRECTIVE_EXPECT_NUMBER, arg=name };
 		};
