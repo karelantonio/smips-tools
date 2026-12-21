@@ -51,3 +51,9 @@ make all
 ./smips-asm -o imagen.hex -t 0x1000 -d 0xf000 ARCHIVO.asm
 ./smips-sim -p 0x1000 -m 0x1000000 -s 0xffffffc -g 0xf0000 imagen.hex
 ```
+
+Bugs conocidos:
+
+* No se calcula correctamente la posición de las etiquetas (e.g, pseudoins.
+que se transformen en dos instrucciones se cuentan erroneamente como cuatro
+bytes, en lugar de ocho).

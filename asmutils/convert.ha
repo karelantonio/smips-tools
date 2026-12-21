@@ -96,8 +96,59 @@ export fn assemble(val: instruction, lbls: [](str, size), pos: size) ([]u8 | !pa
 		return buf[..4];
 	};
 
+	// Some pseudoinstructions
+
+	// Handle la (load address)
+	if(val.name == "la"){
+		buf[..4] = word_to_bytes(parse_la(val, lbls)?);
+		return buf[..4];
+	};
+
 	return parse_error { arg = val.name, line = val.line, msg = parse_error_ty::UNKNOWN_INSTRUCTION };
 };
+
+
+fn parse_la(val: instruction, lbls: [](str, size)) (u32 | !parse_error) = {
+	// Expect just two args
+	let tks = strings::tokenize(val.args, " ,\t");
+
+	let reg = match(next_nws(&tks)){
+	case let s: str => yield regfromstr(s, val.line)?;
+	case => return parse_error { arg = val.name, line = val.line, msg = parse_error_ty::LA_REQUIRES_TWO_ARGS };
+	};
+
+	let name = match(next_nws(&tks)){
+	case let s: str => yield s;
+	case => return parse_error { arg = val.name, line = val.line, msg = parse_error_ty::LA_REQUIRES_TWO_ARGS };
+	};
+
+	match(next_nws(&tks)){
+	case done => void;
+	case => return parse_error { arg = val.name, line = val.line, msg = parse_error_ty::LA_REQUIRES_TWO_ARGS };
+	};
+
+	// Search that label
+	let pos: (void|size) = void;
+	for(let lbl .. lbls){
+		if(lbl.0==name){
+			pos = lbl.1;
+			break;
+		};
+	};
+	
+	let pos = match(pos){
+	case let p: size => yield p:u32;
+	case => return parse_error { line = val.line, arg = name, msg = parse_error_ty::LABEL_NOT_FOUND };
+	};
+
+	// Generate an "addi"
+	let bld:u32 = 8;
+	bld <<= 5;
+ 	bld = (bld<<5) | (reg:u32);
+	bld = (bld<<16) | (pos&0xffff);
+	return bld;
+};
+
 
 fn word_to_bytes(w: u32) [4]u8 = {
 	return [((w>>0)&0xff):u8,
