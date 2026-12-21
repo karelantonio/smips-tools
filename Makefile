@@ -1,7 +1,7 @@
-.PHONY: smips-sim
+.PHONY: smips-sim smips-asm
 
 smips-sim:
 	hare build -o $@ cmd/sim
 
-smips-asm: asm.c
-	cc -g --std=c89 -Wall -o $@ $^
+smips-asm:
+	hare build -o $@ cmd/asm
