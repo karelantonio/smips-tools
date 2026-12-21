@@ -120,6 +120,9 @@ export fn main() void = {
 	// Reset
 	if(!quiet) machine.outp = os::stdout;
 	machine.flush = flushwr;
+	machine.def_pc = defpc;
+	machine.def_gp = defgp;
+	machine.def_sp = defsp;
 	vm::reset(&machine);
 
 	// Run the instructions
