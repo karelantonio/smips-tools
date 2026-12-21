@@ -54,12 +54,14 @@ fn parse_rinstr_arithm_log(val: instruction, func: u8) (u32 | !parse_error) = {
 	case => return parse_error { line = val.line, arg = val.name, msg = parse_error_ty::RINSTRUCTION_REQS_3_ARGS };
 	};
 
+	let isshift = func==0 || func==2;
+
 	// build the instruction
 	let bld = 0u32;
-	bld = (bld<<5) | snd;
-	bld = (bld<<5) | trd;
-	bld = (bld<<5) | fst;
-	bld <<= 5;
+	bld = (bld<<5) | snd; // rs
+	bld = (bld<<5) | trd; // rt
+	bld = if(isshift) bld<<5 else (bld<<5) | fst; //rd
+	bld = if(isshift) (bld<<5) | fst else bld<<5; // shamt
 	bld = (bld<<6) | func;
 
 	return bld;
