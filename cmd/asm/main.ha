@@ -6,16 +6,22 @@ use fs;
 use log;
 use strings;
 use asmutils;
+use strconv;
 
 export fn main() void = {
 	let cmd = getopt::parse(os::args,
 		"tiny S-MIPS assember",
+		('t', "OFF", "Text section offset (default to 0)"),
+		('d', "OFF", "Data section offset (default to 0x2000)"),
 		('o', "OUT", "Output hex file"),
 		"file.asm"
 	);
 
 	let wrbuf: [os::BUFSZ]u8 = @undefined;
 	let output = bufio::init(os::stdout, []: []u8, wrbuf);
+	let data_off: u32 = 0x2000;
+	let text_off: u32 = 0x0;
+
 	for(let opt .. cmd.opts){
 		switch(opt.0){
 		case 'o' =>
@@ -27,6 +33,16 @@ export fn main() void = {
 				output = bufio::init(f, []: []u8, wrbuf, bufio::flag::MANAGED_HANDLE);
 			case let err: io::error =>
 				log::fatalf("Could not open file {}: {}", opt.1, io::strerror(err));
+			};
+		case 't' =>
+			match(strconv::stou32(opt.1)){
+			case let n: u32 => text_off = n;
+			case => log::fatal("Text offset is invalid");
+			};
+		case 'd' =>
+			match(strconv::stou32(opt.1)){
+			case let n: u32 => data_off = n;
+			case => log::fatal("Data offset is invalid");
 			};
 		case => abort("unreachable");
 		};
@@ -82,12 +98,32 @@ export fn main() void = {
 	};
 	defer free(items);
 
+	// The sections
+	let sections: [][]u8 = [
+		[], // text
+		[]  // data
+	];
+	let sectionsoff: []u32 = [
+		text_off,
+		data_off
+	];
+	let section = 0;
+	let labels: [](str, size) = [];
+
 	for(let item .. items){
 		match(item){
-		case asmutils::instruction => log::println("instruction");
-		case asmutils::data_section => log::println(".data");
-		case asmutils::text_section => log::println(".text");
-		case asmutils::label => log::println(item as asmutils::label: str, ":");
+		case let instr: asmutils::instruction =>
+			// TODO: align
+			match(asmutils::assemble(instr)){
+			case let b: []u8 =>
+				append(sections[section], b...)!;
+			case let err: asmutils::parse_error =>
+				log::fatal("Could not assemble:", asmutils::strerror(err));
+			};
+		case asmutils::text_section => section = 0;
+		case asmutils::data_section => section = 1;
+		case let lbl: asmutils::label =>
+			append(labels, (lbl:str, sectionsoff[section]))!;
 		};
 	};
 

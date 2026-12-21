@@ -2,7 +2,8 @@
 // addi $t0, $s0, 1
 export type instruction = struct {
 	name: str,
-	args: str
+	args: str,
+	line: size
 };
 
 // .data

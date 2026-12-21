@@ -4,7 +4,10 @@ use fmt;
 // error type, see [[parse_error]]
 export type parse_error_ty = enum {
 	UNKNOWN_DIRECTIVE,
-	DIRECTIVE_RECEIVES_NO_ARGS
+	DIRECTIVE_RECEIVES_NO_ARGS,
+	UNKNOWN_REGISTER_NAME,
+	UNKNOWN_INSTRUCTION,
+	RINSTRUCTION_REQS_3_ARGS
 };
 
 // An error while parsing, no need to free anything, data
@@ -61,7 +64,7 @@ export fn parse(text: str) ([]item | !parse_error) = {
 		};
 
 		// it should be an instruction
-		append(items, instruction { name=first, args=strings::remaining_tokens(&wordtk) })!;
+		append(items, instruction { name=first, args=strings::remaining_tokens(&wordtk), line = lineno })!;
 	};
 
 	ok = true;
@@ -110,6 +113,12 @@ export fn strerror(err: parse_error) str = {
 		yield fmt::bsprintf(buf, "(line {}) unknown directive: {}", err.line, err.arg)!;
 	case parse_error_ty::DIRECTIVE_RECEIVES_NO_ARGS =>
 		yield fmt::bsprintf(buf, "(line {}) directive .{} receives no args", err.line, err.arg)!;
+	case parse_error_ty::UNKNOWN_REGISTER_NAME =>
+		yield fmt::bsprintf(buf, "(line {}) unknown register name: {}", err.line, err.arg)!;
+	case parse_error_ty::UNKNOWN_INSTRUCTION =>
+		yield fmt::bsprintf(buf, "(line {}) unknown instruction: {}", err.line, err.arg)!;
+	case parse_error_ty::RINSTRUCTION_REQS_3_ARGS =>
+		yield fmt::bsprintf(buf, "(line {}) instruction {} requires exactly 3 arguments", err.line, err.arg)!;
 	case => abort("unreachable");
 	};
 };
