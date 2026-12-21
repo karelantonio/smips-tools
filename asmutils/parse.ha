@@ -19,6 +19,7 @@ export type parse_error_ty = enum {
 	MEMINSTRUCTION_BAD_FORMAT,
 	MEMINSTRUCTION_BAD_DELTA,
 	LABEL_NOT_FOUND,
+	BRANCH_REQS_3_ARGS
 };
 
 // An error while parsing, no need to free anything, data
@@ -150,6 +151,8 @@ export fn strerror(err: parse_error) str = {
 		yield fmt::bsprintf(buf, "(line {}) unknown instruction: {}", err.line, err.arg)!;
 	case parse_error_ty::RINSTRUCTION_REQS_3_ARGS =>
 		yield fmt::bsprintf(buf, "(line {}) instruction {} requires exactly 3 arguments", err.line, err.arg)!;
+	case parse_error_ty::WORD_DIRECTIVE_EXPECT_NUMBER =>
+		yield fmt::bsprintf(buf, "(line {}) .word directive expects a (valid) number", err.line)!;
 	case parse_error_ty::LUI_HAS_TWO_ARGS =>
 		yield fmt::bsprintf(buf, "(line {}) 'lui' instruction requires exactly 2 arguments", err.line)!;
 	case parse_error_ty::INVALID_NUMERIC_VALUE =>
@@ -164,6 +167,8 @@ export fn strerror(err: parse_error) str = {
 		yield fmt::bsprintf(buf, "(line {}) memory instruction has a bad delta (immediate): {}, must be a valid number", err.line, err.arg)!;
 	case parse_error_ty::LABEL_NOT_FOUND =>
 		yield fmt::bsprintf(buf, "(line {}) label {} not found", err.line, err.arg)!;
+	case parse_error_ty::BRANCH_REQS_3_ARGS =>
+		yield fmt::bsprintf(buf, "(line {}) branch requires 3 args (two registers and a label)", err.line)!;
 	case => abort("unreachable");
 	};
 };

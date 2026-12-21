@@ -137,7 +137,7 @@ export fn main() void = {
 		match(item){
 		case let instr: asmutils::instruction =>
 			// TODO: align
-			match(asmutils::assemble(instr, labels)){
+			match(asmutils::assemble(instr, labels, sectionsoff[section]+len(sections[section]) )){
 			case let b: []u8 =>
 				append(sections[section], b...)!;
 			case let err: asmutils::parse_error =>

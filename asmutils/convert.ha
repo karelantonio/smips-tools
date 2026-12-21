@@ -30,7 +30,7 @@ def MEMINSTR: [](str, u8) = [
 	("sb", 0x28)
 ];
 
-export fn assemble(val: instruction, lbls: [](str, size)) ([]u8 | !parse_error) = {
+export fn assemble(val: instruction, lbls: [](str, size), pos: size) ([]u8 | !parse_error) = {
 	static let buf: [12]u8 = @undefined;
 
 	// check for arithmetic/logic
@@ -86,7 +86,16 @@ export fn assemble(val: instruction, lbls: [](str, size)) ([]u8 | !parse_error) 
 		buf[..4] = word_to_bytes(parse_jr(val)?);
 		return buf[..4];
 	};
-	
+
+	// Check for branches
+	if(val.name == "beq"){
+		buf[..4] = word_to_bytes(parse_branch(val, lbls, 0x04, pos)?);
+		return buf[..4];
+	};
+	if(val.name == "bne"){
+		buf[..4] = word_to_bytes(parse_branch(val, lbls, 0x05, pos)?);
+		return buf[..4];
+	};
 
 	return parse_error { arg = val.name, line = val.line, msg = parse_error_ty::UNKNOWN_INSTRUCTION };
 };
@@ -279,6 +288,46 @@ fn parse_jr(val: instruction) (u32 | !parse_error) = {
 	let arg = strings::trim(val.args, ' ', ',', '\t');
 	let rs = regfromstr(arg, val.line)?;
 	return ( rs:u32<<21 ) | 8;
+};
+
+
+fn parse_branch(val: instruction, lbls: [](str,size), opc: u8, currinstr: size) (u32 | !parse_error) = {
+	// tokenize the args
+	let tk = strings::tokenize(strings::trim(val.args, ' ', ',', '\t'), " ,\t");
+
+	let rt = match(next_nws(&tk)){
+	case let s: str => yield regfromstr(s, val.line)?;
+	case => return parse_error { line = val.line, arg = val.name, msg = parse_error_ty::BRANCH_REQS_3_ARGS };
+	};
+
+	let rs = match(next_nws(&tk)){
+	case let s: str => yield regfromstr(s, val.line)?;
+	case => return parse_error { line = val.line, arg = val.name, msg = parse_error_ty::BRANCH_REQS_3_ARGS };
+	};
+
+	let arg = match(next_nws(&tk)){
+	case let s: str => yield s;
+	case => return parse_error { line = val.line, arg = val.name, msg = parse_error_ty::BRANCH_REQS_3_ARGS };
+	};
+
+	// find the label
+	let pos: (void|size) = void;
+	for(let lbl .. lbls){
+		if(lbl.0==arg){
+			pos = lbl.1;
+			break;
+		};
+	};
+	
+	let pos = match(pos){
+	case let p: size => yield (p:i32)/4;
+	case => return parse_error { line = val.line, arg = arg, msg = parse_error_ty::LABEL_NOT_FOUND };
+	};
+
+	// The difference is respective to the next instruction
+	let pos = pos - (currinstr:i32+4)/4;
+
+	return (( (opc:u32<<10) | (rs:u32<<5) | (rt:u32) ) << 16) | (pos:u32&0xffff);
 };
 
 
