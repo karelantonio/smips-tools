@@ -50,7 +50,8 @@ export fn parse(text: str) ([]item | !parse_error) = {
 
 		// Check for labels
 		let (left, right) = strings::cut(strings::trim(line), ":");
-		let line = if(len(right)!=0) {
+		
+		let line = if(strings::contains(line, ':')){
 			append(items, left: label)!; // should check if this is a 'valid' label
 			yield right;
 		}else{

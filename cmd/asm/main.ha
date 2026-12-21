@@ -112,6 +112,27 @@ export fn main() void = {
 	let section = 0;
 	let labels: [](str, size) = [];
 
+	// First pass is for detecting the labels
+	for(let item .. items){
+		match(item){
+		case asmutils::instruction =>
+			// XXX: Take into account pseudoinstructions that get
+			// translated to more than one instruction
+			// TODO: consider alignment?
+			sectionsoff[section] += 4;
+		case asmutils::text_section => section = 0;
+		case asmutils::data_section => section = 1;
+		case asmutils::word_directive =>
+			// TODO: consider the alignment?
+			sectionsoff[section] += 4;
+		case let lbl: asmutils::label =>
+			append(labels, (lbl:str, sectionsoff[section]))!;
+		};
+	};
+
+	// Reset the offsets
+	sectionsoff[..] = [text_off, data_off];
+	
 	for(let item .. items){
 		match(item){
 		case let instr: asmutils::instruction =>
@@ -133,7 +154,9 @@ export fn main() void = {
 					 ((n>>24)&0xff):u8];
 			append(sections[section], bs...)!;
 		case let lbl: asmutils::label =>
-			append(labels, (lbl:str, sectionsoff[section]))!;
+			// append(labels, (lbl:str, sectionsoff[section]))!;
+			// nothing to be done here anymore
+			void;
 		};
 	};
 
