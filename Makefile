@@ -1,4 +1,6 @@
-.PHONY: smips-sim smips-asm
+.PHONY: all smips-sim smips-asm
+
+all: smips-sim smips-asm
 
 smips-sim:
 	hare build -o $@ cmd/sim
