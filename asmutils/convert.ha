@@ -1,5 +1,6 @@
 use strings;
 use fmt;
+use utils::{next_nws};
 
 def RINSTR_ARITHM_LOG: [](str, u8) = [
 	("add", 0x20),
@@ -34,22 +35,22 @@ fn parse_rinstr_arithm_log(val: instruction, func: u8) (u32 | !parse_error) = {
 	// split the args
 	let tk = strings::tokenize(strings::trim(val.args, ' ', ',', '\t'), " ,\t");
 
-	let fst = match(next_nonws(&tk)){
+	let fst = match(next_nws(&tk)){
 	case let s: str => yield regfromstr(s, val.line)?;
 	case => return parse_error { line = val.line, arg = val.name, msg = parse_error_ty::RINSTRUCTION_REQS_3_ARGS };
 	};
 
-	let snd = match(next_nonws(&tk)){
+	let snd = match(next_nws(&tk)){
 	case let s: str => yield regfromstr(s, val.line)?;
 	case => return parse_error { line = val.line, arg = val.name, msg = parse_error_ty::RINSTRUCTION_REQS_3_ARGS };
 	};
 
-	let trd = match(next_nonws(&tk)){
+	let trd = match(next_nws(&tk)){
 	case let s: str => yield regfromstr(s, val.line)?;
 	case => return parse_error { line = val.line, arg = val.name, msg = parse_error_ty::RINSTRUCTION_REQS_3_ARGS };
 	};
 
-	match(next_nonws(&tk)){
+	match(next_nws(&tk)){
 	case done => void;
 	case => return parse_error { line = val.line, arg = val.name, msg = parse_error_ty::RINSTRUCTION_REQS_3_ARGS };
 	};
@@ -67,13 +68,6 @@ fn parse_rinstr_arithm_log(val: instruction, func: u8) (u32 | !parse_error) = {
 	return bld;
 };
 
-fn next_nonws(tk: *strings::tokenizer) (str | done) = {
-	for(let s => strings::next_token(tk)) {
-		if(len(s)==0) continue;
-		return s;
-	};
-	return done;
-};
 
 def REGS: []str = [
 	"$zero", "$at", "$v0", "$v1",

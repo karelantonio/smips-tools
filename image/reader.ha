@@ -3,6 +3,7 @@ use bytes;
 use io;
 use strings;
 use strconv;
+use utils::{next_nws};
 
 export type parse_error = enum {
 	INVALID_HEADER,
@@ -31,7 +32,7 @@ export fn read(in: io::handle) ([]u8 | !io::error | !parse_error) = {
 	let tk = strings::tokenize(header, " \t\r");
 
 	// First, read the version
-	let ver = match(next_token_nws(&tk)){
+	let ver = match(next_nws(&tk)){
 	case let b: str => yield b;
 	case =>
 		return parse_error::INVALID_HEADER;
@@ -51,7 +52,7 @@ export fn read(in: io::handle) ([]u8 | !io::error | !parse_error) = {
 // Read a v2.0 file, it asserts that the v2.0 token was read
 fn read_v2_0(in: io::handle, header: *strings::tokenizer) ([]u8 | !io::error | !parse_error) = {
 	// Expect 'raw' after the version
-	match(next_token_nws(header)){
+	match(next_nws(header)){
 	case let s: str =>
 		if(s!="raw"){
 			return parse_error::INVALID_HEADER;
@@ -60,7 +61,7 @@ fn read_v2_0(in: io::handle, header: *strings::tokenizer) ([]u8 | !io::error | !
 	};
 
 	// Expect nothing after the version
-	match(next_token_nws(header)){
+	match(next_nws(header)){
 	case done => void; // ok
 	case => return parse_error::INVALID_HEADER;
 	};
@@ -118,7 +119,7 @@ fn read_v2_0(in: io::handle, header: *strings::tokenizer) ([]u8 | !io::error | !
 // read an item (version v2.0), i.e: either a single byte
 // or a repeated byte
 fn read_v2_item(tk: *strings::tokenizer) (u32 | (u32, u32) | !parse_error | done) = {
-	let s = match(next_token_nws(tk)){
+	let s = match(next_nws(tk)){
 	case let s: str => yield s;
 	case done => return done;
 	};
@@ -153,7 +154,7 @@ type wdsize = enum { WORDS, BYTES };
 // words and offsets
 fn read_v3_0(in: io::handle, header: *strings::tokenizer) ([]u8 | !io::error | !parse_error) = {
 	// Read the base
-	match(next_token_nws(header)){
+	match(next_nws(header)){
 	case let s: str =>
 		if(s!="hex")
 			return parse_error::INVALID_HEADER;
@@ -162,7 +163,7 @@ fn read_v3_0(in: io::handle, header: *strings::tokenizer) ([]u8 | !io::error | !
 	};
 
 	// Read the size
-	let siz = match(next_token_nws(header)){
+	let siz = match(next_nws(header)){
 	case let s: str =>
 		if(s == "bytes")
 			yield wdsize::BYTES;
@@ -173,7 +174,7 @@ fn read_v3_0(in: io::handle, header: *strings::tokenizer) ([]u8 | !io::error | !
 	};
 
 	// Read the offset support: (plain|addressed)
-	let addressed = match(next_token_nws(header)) {
+	let addressed = match(next_nws(header)) {
 	case let s: str =>
 		if(s=="addressed")
 			yield true;
@@ -184,7 +185,7 @@ fn read_v3_0(in: io::handle, header: *strings::tokenizer) ([]u8 | !io::error | !
 	};
 
 	// Read the endianness
-	let little = match(next_token_nws(header)){
+	let little = match(next_nws(header)){
 	case let s: str =>
 		if(siz==wdsize::WORDS)
 			return parse_error::INVALID_HEADER; // does not need endianness
@@ -242,7 +243,7 @@ fn read_v3_0(in: io::handle, header: *strings::tokenizer) ([]u8 | !io::error | !
 		// Iter over the words
 		let words = strings::tokenize(line, " \r\t");
 
-		for(let word => next_token_nws(&words)){
+		for(let word => next_nws(&words)){
 			// Convert to a number
 			// TODO: Strip prefix (0x)
 			match(strconv::stou32(word, strconv::base::HEX)){
@@ -271,21 +272,6 @@ fn write_word(arr: *[]u8, ptr: u32, data: u32, siz: wdsize) void = {
 	arr[ptr..ptr+cnt] = word_to_bytes(data, siz, true);
 };
 
-
-// Returns the next token that is not a whitespace, or done if reached end
-// of the string
-fn next_token_nws(tk: *strings::tokenizer) (str | done) = {
-	for(true){
-		match(strings::next_token(tk)){
-		case let s: str =>
-			if(s=="") {
-				continue;
-			};
-			return s;
-		case done => return done;
-		};
-	};
-};
 
 // Word to bytes, statically allocated
 fn word_to_bytes(val: u32, siz: wdsize, littleendiann: bool) []u8 = {

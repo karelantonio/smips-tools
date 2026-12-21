@@ -1,13 +1,17 @@
 use strings;
 use fmt;
+use utils::{next_nws};
+use strconv;
 
 // error type, see [[parse_error]]
 export type parse_error_ty = enum {
 	UNKNOWN_DIRECTIVE,
 	DIRECTIVE_RECEIVES_NO_ARGS,
+	DIRECTIVE_RECEIVES_ONE_ARG,
 	UNKNOWN_REGISTER_NAME,
 	UNKNOWN_INSTRUCTION,
-	RINSTRUCTION_REQS_3_ARGS
+	RINSTRUCTION_REQS_3_ARGS,
+	WORD_DIRECTIVE_EXPECT_NUMBER
 };
 
 // An error while parsing, no need to free anything, data
@@ -18,7 +22,7 @@ export type parse_error = struct {
 	arg: str,
 };
 
-export type item = (instruction | data_section | text_section | label);
+export type item = (instruction | data_section | text_section | label | word_directive);
 
 // parse the given string into a list of items
 export fn parse(text: str) ([]item | !parse_error) = {
@@ -50,7 +54,7 @@ export fn parse(text: str) ([]item | !parse_error) = {
 		let wordtk = strings::tokenize(strings::trim(line), " ,\t");
 
 		// First item, if any
-		let first = match(strings::next_token(&wordtk)){
+		let first = match(next_nws(&wordtk)){
 		case let s: str => yield s;
 		case done => continue;
 		};
@@ -73,15 +77,32 @@ export fn parse(text: str) ([]item | !parse_error) = {
 
 fn handledirective(name: str, args: *strings::tokenizer, lineno: size) (item | !parse_error) = {
 	if(name=="text"){
-		if(!(strings::next_token(args) is done)){
+		if(!(next_nws(args) is done)){
 			return parse_error { line=lineno, msg=parse_error_ty::DIRECTIVE_RECEIVES_NO_ARGS, arg=name };
 		};
 		return void: text_section;
 	}else if(name=="data"){
-		if(!(strings::next_token(args) is done)){
+		if(!(next_nws(args) is done)){
 			return parse_error { line=lineno, msg=parse_error_ty::DIRECTIVE_RECEIVES_NO_ARGS, arg=name };
 		};
 		return void: data_section;
+	}else if(name=="word"){
+		let val = match(next_nws(args)){
+		case let s: str => yield s;
+		case => return parse_error { line=lineno, msg=parse_error_ty::DIRECTIVE_RECEIVES_ONE_ARG, arg=name };
+		};
+
+		if(!(next_nws(args) is done)){
+			return parse_error { line=lineno, msg=parse_error_ty::DIRECTIVE_RECEIVES_ONE_ARG, arg=name };
+		};
+
+		// convert value to a numeric one
+		let n = match(strconv::stoi32(val)){
+		case let n: i32 => yield n;
+		case => return parse_error { line=lineno, msg=parse_error_ty::WORD_DIRECTIVE_EXPECT_NUMBER, arg=name };
+		};
+
+		return n: word_directive;
 	}else{
 		return parse_error { line=lineno, msg=parse_error_ty::UNKNOWN_DIRECTIVE, arg=name };
 	};
@@ -113,6 +134,8 @@ export fn strerror(err: parse_error) str = {
 		yield fmt::bsprintf(buf, "(line {}) unknown directive: {}", err.line, err.arg)!;
 	case parse_error_ty::DIRECTIVE_RECEIVES_NO_ARGS =>
 		yield fmt::bsprintf(buf, "(line {}) directive .{} receives no args", err.line, err.arg)!;
+	case parse_error_ty::DIRECTIVE_RECEIVES_ONE_ARG =>
+		yield fmt::bsprintf(buf, "(line {}) directive .{} receives exactly one arg", err.line, err.arg)!;
 	case parse_error_ty::UNKNOWN_REGISTER_NAME =>
 		yield fmt::bsprintf(buf, "(line {}) unknown register name: {}", err.line, err.arg)!;
 	case parse_error_ty::UNKNOWN_INSTRUCTION =>
