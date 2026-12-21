@@ -47,6 +47,13 @@ export fn assemble(val: instruction) ([]u8 | !parse_error) = {
 		return buf[..4];
 	};
 
+	// check for syscall
+	if(val.name == "syscall"){
+		buf[..4] = word_to_bytes(parse_syscall(val)?);
+		return buf[..4];
+	};
+	
+
 	return parse_error { arg = val.name, line = val.line, msg = parse_error_ty::UNKNOWN_INSTRUCTION };
 };
 
@@ -153,6 +160,20 @@ fn parse_lui(val: instruction) (u32 | !parse_error) = {
 	};
 
 	return (( (0xfu32 << 10) | reg:u32 )<<16) | num;
+};
+
+
+
+fn parse_syscall(val: instruction) (u32 | !parse_error) = {
+	// tokenize the args, again, again
+	let tk = strings::tokenize(strings::trim(val.args, ' ', ',', '\t'), " ,\t");
+
+	match(next_nws(&tk)){
+	case done => void;
+	case => return parse_error { line = val.line, arg = val.name, msg = parse_error_ty::INSTRUCTION_REQS_NO_ARGS };
+	};
+
+	return 0x0c;
 };
 
 

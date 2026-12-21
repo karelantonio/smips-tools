@@ -15,6 +15,7 @@ export type parse_error_ty = enum {
 	LUI_HAS_TWO_ARGS,
 	INVALID_NUMERIC_VALUE,
 	IINSTRUCTION_REQS_3_ARGS,
+	INSTRUCTION_REQS_NO_ARGS,
 };
 
 // An error while parsing, no need to free anything, data
@@ -149,8 +150,10 @@ export fn strerror(err: parse_error) str = {
 		yield fmt::bsprintf(buf, "(line {}) 'lui' instruction requires exactly 2 arguments", err.line)!;
 	case parse_error_ty::INVALID_NUMERIC_VALUE =>
 		yield fmt::bsprintf(buf, "(line {}) invalid numeric value: {}", err.line, err.arg)!;
-	case parse_error_ty::IINSTRUCTION_REQS_3_ARGS=>
+	case parse_error_ty::IINSTRUCTION_REQS_3_ARGS =>
 		yield fmt::bsprintf(buf, "(line {}) instruction {} requires exactly 3 arguments", err.line, err.arg)!;
+	case parse_error_ty::INSTRUCTION_REQS_NO_ARGS =>
+		yield fmt::bsprintf(buf, "(line {}) instruction {} requires no arguments", err.line, err.arg)!;
 	case => abort("unreachable");
 	};
 };
