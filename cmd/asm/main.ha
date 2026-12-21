@@ -125,9 +125,9 @@ export fn main() void = {
 			};
 		case asmutils::text_section => section = 0;
 		case asmutils::data_section => section = 1;
-		case asmutils::word_directive =>
+		case let wds: asmutils::word_directive =>
 			// TODO: consider the alignment?
-			sectionsoff[section] += 4;
+			sectionsoff[section] += 4*len(wds):u32;
 		case let lbl: asmutils::label =>
 			append(labels, (lbl:str, sectionsoff[section]))!;
 		};
@@ -148,14 +148,16 @@ export fn main() void = {
 			};
 		case asmutils::text_section => section = 0;
 		case asmutils::data_section => section = 1;
-		case let wd: asmutils::word_directive =>
+		case let wds: asmutils::word_directive =>
 			// TODO: align
-			let n = wd:i32:u32;
-			let bs: [4]u8 = [((n>>0)&0xff):u8,
-					 ((n>>8)&0xff):u8,
-					 ((n>>16)&0xff):u8,
-					 ((n>>24)&0xff):u8];
-			append(sections[section], bs...)!;
+			for(let wd .. wds){
+				let n = wd:u32;
+				let bs: [4]u8 = [((n>>0)&0xff):u8,
+						 ((n>>8)&0xff):u8,
+						 ((n>>16)&0xff):u8,
+						 ((n>>24)&0xff):u8];
+				append(sections[section], bs...)!;
+			};
 		case let lbl: asmutils::label =>
 			// append(labels, (lbl:str, sectionsoff[section]))!;
 			// nothing to be done here anymore

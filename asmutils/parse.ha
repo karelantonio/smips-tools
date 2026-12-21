@@ -97,22 +97,17 @@ fn handledirective(name: str, args: *strings::tokenizer, lineno: size) (item | !
 		};
 		return void: data_section;
 	}else if(name=="word"){
-		let val = match(next_nws(args)){
-		case let s: str => yield s;
-		case => return parse_error { line=lineno, msg=parse_error_ty::DIRECTIVE_RECEIVES_ONE_ARG, arg=name };
-		};
-
-		if(!(next_nws(args) is done)){
-			return parse_error { line=lineno, msg=parse_error_ty::DIRECTIVE_RECEIVES_ONE_ARG, arg=name };
-		};
-
 		// convert value to a numeric one
-		let n = match(stoi32ab(val)){
-		case let n: i32 => yield n;
-		case => return parse_error { line=lineno, msg=parse_error_ty::WORD_DIRECTIVE_EXPECT_NUMBER, arg=name };
+		let nums: []i32 = [];
+		
+		for(let wd => next_nws(args)){
+			match(stoi32ab(wd)){
+			case let nn: i32 => append(nums, nn)!;
+			case => return parse_error { line=lineno, msg=parse_error_ty::WORD_DIRECTIVE_EXPECT_NUMBER, arg=name };
+			};
 		};
 
-		return n: word_directive;
+		return nums: word_directive;
 	}else{
 		return parse_error { line=lineno, msg=parse_error_ty::UNKNOWN_DIRECTIVE, arg=name };
 	};
@@ -153,7 +148,7 @@ export fn strerror(err: parse_error) str = {
 	case parse_error_ty::RINSTRUCTION_REQS_3_ARGS =>
 		yield fmt::bsprintf(buf, "(line {}) instruction {} requires exactly 3 arguments", err.line, err.arg)!;
 	case parse_error_ty::WORD_DIRECTIVE_EXPECT_NUMBER =>
-		yield fmt::bsprintf(buf, "(line {}) .word directive expects a (valid) number", err.line)!;
+		yield fmt::bsprintf(buf, "(line {}) .word directive expects at least one (valid) number", err.line)!;
 	case parse_error_ty::LUI_HAS_TWO_ARGS =>
 		yield fmt::bsprintf(buf, "(line {}) 'lui' instruction requires exactly 2 arguments", err.line)!;
 	case parse_error_ty::INVALID_NUMERIC_VALUE =>

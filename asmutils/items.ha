@@ -16,5 +16,5 @@ export type text_section = void;
 export type label = str;
 
 // .word VALUE
-export type word_directive = i32;
+export type word_directive = []i32;
 
