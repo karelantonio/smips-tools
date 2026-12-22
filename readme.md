@@ -74,7 +74,7 @@ entonces la pseudoinstrucción `la` genera una instrucción inválida.
 
 
 > Para una lista con programas de ejemplo, revisar el directorio
-`examples`.
+`examples` (nota: todavía no lo he añadido :p)
 
 ## Repertorio de S-MIPS
 
