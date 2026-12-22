@@ -55,7 +55,7 @@ make all
 
 Características planeadas (en lo cerca):
 
-* En el ensamblador, soporte para directivas `.byte`, `.half`, `.word`, y `.space`
+* En el ensamblador, soporte para directivas `.byte`, `.half`, y `.space`
 
 * En el simulador, soporte para syscall `1` (Imprimir entero), `4` (Imprimir cadena terminada
 en cero), `8` (leer cadena), `32` (hacer sleep), `40` (Poner la semilla para...), `41`
