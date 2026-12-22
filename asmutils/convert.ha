@@ -116,6 +116,13 @@ export fn assemble(val: instruction, lbls: [](str, size), pos: size) ([]u8 | !pa
 		buf[..4] = parse_move(val)?;
 		return buf[..4];
 	};
+
+
+	// Handle nop (no operation)
+	if(val.name == "nop"){
+		buf[..4] = parse_nop(val)?;
+		return buf[..4];
+	};
 	
 
 	return parse_error { arg = val.name, line = val.line, msg = parse_error_ty::UNKNOWN_INSTRUCTION };
@@ -227,6 +234,21 @@ fn parse_move(val: instruction) ([4]u8 | !parse_error) = {
 	};
 
 	return make_rinstr(ADD, dest, reg, R_ZERO, 0);
+};
+
+
+fn parse_nop(val: instruction) ([4]u8 | !parse_error) = {
+	// Expect no args
+	let tks = strings::tokenize(val.args, " ,\t");
+
+	match(next_nws(&tks)){
+	case done => void;
+	case => return parse_error { arg = val.name, line = val.line, msg = parse_error_ty::NOP_REQUIRES_NO_ARGS };
+	};
+
+	// sll, so the whole instruction will be
+	// 0x00000000
+	return make_imm(SLL, 0, 0, 0);
 };
 
 

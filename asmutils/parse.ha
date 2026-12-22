@@ -21,7 +21,8 @@ export type parse_error_ty = enum {
 	BRANCH_REQS_3_ARGS,
 	INVALID_SHAMT,
 	PSEUDO_REQUIRES_TWO_ARGS,
-	MOVE_REQUIRES_TWO_REGISTERS
+	MOVE_REQUIRES_TWO_REGISTERS,
+	NOP_REQUIRES_NO_ARGS
 };
 
 // An error while parsing, no need to free anything, data
@@ -172,6 +173,8 @@ export fn strerror(err: parse_error) str = {
 		yield fmt::bsprintf(buf, "(line {}) '{}' instruction requires exactly two args", err.line, err.arg)!;
 	case parse_error_ty::MOVE_REQUIRES_TWO_REGISTERS =>
 		yield fmt::bsprintf(buf, "(line {}) 'move' pseudoinstruction accepts exactly two registers", err.line, err.arg)!;
+	case parse_error_ty::NOP_REQUIRES_NO_ARGS =>
+		yield fmt::bsprintf(buf, "(line {}) 'nop' pseudoinstruction accepts no arguments", err.line)!;
 	case => abort("unreachable");
 	};
 };

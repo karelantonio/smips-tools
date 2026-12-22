@@ -1,6 +1,7 @@
 
 
 def ADDI: u8 = 0x08;
+def SLL: u8 = 0x00;
 def ORI: u8 = 0x0D;
 def LUI: u8 = 0x0F;
 def ADD: u8 = 0x20;
