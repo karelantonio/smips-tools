@@ -5,6 +5,9 @@ def SLL: u8 = 0x00;
 def ORI: u8 = 0x0D;
 def LUI: u8 = 0x0F;
 def ADD: u8 = 0x20;
+def SLT: u8 = 0x2A;
+def BEQ: u8 = 0x04;
+def BNE: u8 = 0x05;
 
 // Some registers
 

@@ -29,6 +29,20 @@ def MEMINSTR: [](str, u8) = [
 	("sb", 0x28)
 ];
 
+
+def PSEUDOBRANCH: [](str, bool, u8) = [
+	// blt $a0, $a1, label
+	// |
+	// V
+	// slt $at, $a0, $a1
+	// bne $zero, $at, label
+	// (INSTR, SWAP, BRANCHOP)
+	("blt", false, BNE),
+	("bge", false, BEQ),
+	("bgt", true, BNE),
+	("ble", true, BEQ)
+];
+
 export fn assemble(val: instruction, lbls: [](str, size), pos: size, sizehint: *size) ([]u8 | !parse_error) = {
 	static let buf: [12]u8 = @undefined;
 
@@ -123,9 +137,69 @@ export fn assemble(val: instruction, lbls: [](str, size), pos: size, sizehint: *
 		buf[..4] = parse_nop(val)?;
 		return buf[..4];
 	};
+
+
+	// Handle pseudo branches
+	for(let br .. PSEUDOBRANCH){
+		if(br.0 == val.name){
+			buf[..8] = parse_pseudobranch(val, pos, lbls, br.1, br.2, sizehint)?;
+			return buf[..8];
+		};
+	};
 	
 
 	return parse_error { arg = val.name, line = val.line, msg = parse_error_ty::UNKNOWN_INSTRUCTION };
+};
+
+
+
+fn parse_pseudobranch(val: instruction, currinstr: size, lbls: [](str, size), swapargs: bool, opc: u8, szhint: *size) ([8]u8 | !parse_error) = {
+	*szhint = 8;
+
+	// tokenize the args
+	let tk = strings::tokenize(strings::trim(val.args, ' ', ',', '\t'), " ,\t");
+
+	let fst = match(next_nws(&tk)){
+	case let s: str => yield regfromstr(s, val.line)?;
+	case => return parse_error { line = val.line, arg = val.name, msg = parse_error_ty::BRANCH_REQS_3_ARGS };
+	};
+
+	let snd = match(next_nws(&tk)){
+	case let s: str => yield regfromstr(s, val.line)?;
+	case => return parse_error { line = val.line, arg = val.name, msg = parse_error_ty::BRANCH_REQS_3_ARGS };
+	};
+
+	let arg = match(next_nws(&tk)){
+	case let s: str => yield s;
+	case => return parse_error { line = val.line, arg = val.name, msg = parse_error_ty::BRANCH_REQS_3_ARGS };
+	};
+
+	// find the label
+	let pos: (void|size) = void;
+	for(let lbl .. lbls){
+		if(lbl.0==arg){
+			pos = lbl.1;
+			break;
+		};
+	};
+	
+	let pos = match(pos){
+	case let p: size => yield (p:i32)/4;
+	case => return parse_error { line = val.line, arg = arg, msg = parse_error_ty::LABEL_NOT_FOUND };
+	};
+
+	// The difference is respective to the next instruction (+4 because
+	// we generate two instructions)
+	let pos = pos - (currinstr:i32+4+4)/4;
+
+	let res: [8]u8 = @undefined;
+
+	if(swapargs) res[..4] = make_rinstr(SLT, R_AT, snd, fst, 0)
+	else         res[..4] = make_rinstr(SLT, R_AT, fst, snd, 0);
+
+	res[4..] = make_imm(opc, R_AT, R_ZERO, pos:u16);
+
+	return res;
 };
 
 
