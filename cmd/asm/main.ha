@@ -114,14 +114,16 @@ export fn main() void = {
 
 	// First pass is for detecting the labels
 	for(let item .. items){
+		let szhint: size = 0;
 		match(item){
 		case let instr: asmutils::instruction =>
 			// TODO: consider alignment?
-			match(asmutils::assemble(instr, labels, sectionsoff[section]+len(sections[section]) )){
+			match(asmutils::assemble(instr, labels, sectionsoff[section]+len(sections[section]), &szhint)){
 			case let b: []u8 =>
 				sectionsoff[section] += len(b):u32;
 			case let err: asmutils::parse_error =>
-				void; // ignore
+				assert(szhint > 0);
+				sectionsoff[section] += szhint:u32; // ignore
 			};
 		case asmutils::text_section => section = 0;
 		case asmutils::data_section => section = 1;
@@ -137,10 +139,11 @@ export fn main() void = {
 	sectionsoff[..] = [text_off, data_off];
 	
 	for(let item .. items){
+		let szhint: size = 0;
 		match(item){
 		case let instr: asmutils::instruction =>
 			// TODO: align
-			match(asmutils::assemble(instr, labels, sectionsoff[section]+len(sections[section]) )){
+			match(asmutils::assemble(instr, labels, sectionsoff[section]+len(sections[section]), &szhint)){
 			case let b: []u8 =>
 				append(sections[section], b...)!;
 			case let err: asmutils::parse_error =>

@@ -29,7 +29,7 @@ def MEMINSTR: [](str, u8) = [
 	("sb", 0x28)
 ];
 
-export fn assemble(val: instruction, lbls: [](str, size), pos: size) ([]u8 | !parse_error) = {
+export fn assemble(val: instruction, lbls: [](str, size), pos: size, sizehint: *size) ([]u8 | !parse_error) = {
 	static let buf: [12]u8 = @undefined;
 
 	// check for arithmetic/logic
@@ -72,11 +72,11 @@ export fn assemble(val: instruction, lbls: [](str, size), pos: size) ([]u8 | !pa
 
 	// check for jump/jal
 	if(val.name == "j"){
-		buf[..4] = word_to_bytes(parse_jump(val, lbls, 0x02)?);
+		buf[..4] = word_to_bytes(parse_jump(val, lbls, 0x02, sizehint)?);
 		return buf[..4];
 	};
 	if(val.name == "jal"){
-		buf[..4] = word_to_bytes(parse_jump(val, lbls, 0x03)?);
+		buf[..4] = word_to_bytes(parse_jump(val, lbls, 0x03, sizehint)?);
 		return buf[..4];
 	};
 
@@ -88,11 +88,11 @@ export fn assemble(val: instruction, lbls: [](str, size), pos: size) ([]u8 | !pa
 
 	// Check for branches
 	if(val.name == "beq"){
-		buf[..4] = word_to_bytes(parse_branch(val, lbls, 0x04, pos)?);
+		buf[..4] = word_to_bytes(parse_branch(val, lbls, 0x04, pos, sizehint)?);
 		return buf[..4];
 	};
 	if(val.name == "bne"){
-		buf[..4] = word_to_bytes(parse_branch(val, lbls, 0x05, pos)?);
+		buf[..4] = word_to_bytes(parse_branch(val, lbls, 0x05, pos, sizehint)?);
 		return buf[..4];
 	};
 
@@ -100,7 +100,7 @@ export fn assemble(val: instruction, lbls: [](str, size), pos: size) ([]u8 | !pa
 
 	// Handle la (load address)
 	if(val.name == "la"){
-		buf[..4] = word_to_bytes(parse_la(val, lbls)?);
+		buf[..4] = word_to_bytes(parse_la(val, lbls, sizehint)?);
 		return buf[..4];
 	};
 
@@ -129,7 +129,9 @@ export fn assemble(val: instruction, lbls: [](str, size), pos: size) ([]u8 | !pa
 };
 
 
-fn parse_la(val: instruction, lbls: [](str, size)) (u32 | !parse_error) = {
+fn parse_la(val: instruction, lbls: [](str, size), sizehint: *size) (u32 | !parse_error) = {
+	*sizehint = 4;
+
 	// Expect just two args
 	let tks = strings::tokenize(val.args, " ,\t");
 
@@ -431,7 +433,9 @@ fn parse_meminstr(val: instruction, opc: u8) (u32 | !parse_error) = {
 };
 
 
-fn parse_jump(val: instruction, lbls: [](str, size), opc: u8) (u32 | !parse_error) = {
+fn parse_jump(val: instruction, lbls: [](str, size), opc: u8, sizehint: *size) (u32 | !parse_error) = {
+	*sizehint = 4;
+	
 	let arg = strings::trim(val.args, ' ', ',', '\t');
 
 	// search for that label
@@ -459,7 +463,9 @@ fn parse_jr(val: instruction) (u32 | !parse_error) = {
 };
 
 
-fn parse_branch(val: instruction, lbls: [](str,size), opc: u8, currinstr: size) (u32 | !parse_error) = {
+fn parse_branch(val: instruction, lbls: [](str,size), opc: u8, currinstr: size, sizehint: *size) (u32 | !parse_error) = {
+	*sizehint = 4;
+	
 	// tokenize the args
 	let tk = strings::tokenize(strings::trim(val.args, ' ', ',', '\t'), " ,\t");
 
