@@ -122,7 +122,8 @@ export fn main() void = {
 			case let b: []u8 =>
 				sectionsoff[section] += len(b):u32;
 			case let err: asmutils::parse_error =>
-				assert(szhint > 0);
+				if(szhint <= 0)
+					log::fatal("Could not assemble:", asmutils::strerror(err));
 				sectionsoff[section] += szhint:u32; // ignore
 			};
 		case asmutils::text_section => section = 0;
