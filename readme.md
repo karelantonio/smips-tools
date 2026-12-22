@@ -98,7 +98,7 @@ siguientes instrucciones:
   </thead>
   <tbody>
     <tr>
-      <td rowspan=4>Instrucciones aritméticas o lógicas inmediatas</td>
+      <td colspan=4>Instrucciones aritméticas o lógicas inmediatas</td>
     </tr>
     <tr>
       <td>`addi`</td>
