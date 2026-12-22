@@ -73,3 +73,64 @@ Bugs conocidos:
 entonces la pseudoinstrucción `la` genera una instrucción inválida.
 
 
+> Para una lista con programas de ejemplo, revisar el directorio
+`examples`.
+
+## Repertorio de S-MIPS
+
+S-MIPS es un conjunto de instrucciones (el cual le tuvimos que diseñar un micro
+capaz de interpretarlo como proyecto de la asignatura arquitectura de computadoras)
+que es muy simple y regular, leer las instrucciones tanto en ensamblador como sus
+traducciones al binario es bastante divertido y cómodo, a diferencia de algunos como
+X86.
+
+Es más correcto verlo como lo que es, un subconjunto del ISA de MIPS, limitado a las
+siguientes instrucciones:
+
+<table>
+  <thead>
+    <tr>
+      <th>Instrucción</th>
+      <th>Tipo</th>
+      <th>Ensamblador</th>
+      <th>Significado</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td rowspan=4>Instrucciones aritméticas o lógicas inmediatas</td>
+    </tr>
+    <tr>
+      <td>`addi`</td>
+      <td>I</td>
+      <td>`addi $rt, $rs, imm`</td>
+      <td></td>
+    </tr>
+    <tr>
+      <td>`slti`</td>
+      <td>I</td>
+      <td>`slti $rt, $rs, imm`</td>
+      <td></td>
+    </tr>
+    <tr>
+      <td>`andi`</td>
+      <td>I</td>
+      <td>`andi $rt, $rs, imm`</td>
+      <td></td>
+    </tr>
+    <tr>
+      <td>`ori`</td>
+      <td>I</td>
+      <td>`andi $rt, $rs, imm`</td>
+      <td></td>
+    </tr>
+    <tr>
+      <td>`lui`</td>
+      <td>I</td>
+      <td>`lui $rt, imm`</td>
+      <td></td>
+    </tr>
+  </tbody>
+</table>
+
+TODO: Completar la tabla y añadir una referencia completa de la arquitectura. :p
