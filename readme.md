@@ -52,3 +52,24 @@ make all
 ./smips-sim -p 0x1000 -m 0x1000000 -s 0xffffffc -g 0xf0000 imagen.hex
 ```
 
+
+Características planeadas (en lo cerca):
+
+* En el ensamblador, soporte para directivas `.align`, `.byte`, `.half`, `.word`, y `.space`
+
+* En el simulador, soporte para syscall `1` (Imprimir entero), `4` (Imprimir cadena terminada
+en cero), `8` (leer cadena), `32` (hacer sleep), `40` (Poner la semilla para...), `41`
+(entero aleatorio).
+
+Características NO planeadas:
+
+* En el ensamblador, soporte para ninguna de las ya implementadas o mencionadas
+arriba. Ni ninguna instrucción que esté fuera de S-MIPS (ya todas están implementadas)
+
+
+Bugs conocidos:
+
+* Si una etiqueta se encuentra en una dirección mayor a 16535 (en bytes)
+entonces la pseudoinstrucción `la` genera una instrucción inválida.
+
+
