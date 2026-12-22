@@ -133,6 +133,12 @@ export fn main() void = {
 			sectionsoff[section] += 4*len(wds):u32;
 		case let lbl: asmutils::label =>
 			append(labels, (lbl:str, sectionsoff[section]))!;
+		case let algn: asmutils::align_directive =>
+			let algn = algn:u32;
+			let realpos = (len(sections[section]) + sectionsoff[section]);
+			let nextaligned = if(realpos%algn==0) realpos else realpos - (realpos%algn) + algn;
+			let diff = (nextaligned - realpos):u32;
+			sectionsoff[section] += diff;
 		};
 	};
 
@@ -166,6 +172,12 @@ export fn main() void = {
 			// append(labels, (lbl:str, sectionsoff[section]))!;
 			// nothing to be done here anymore
 			void;
+		case let algn: asmutils::align_directive =>
+			let algn = algn:u32;
+			let realpos = (len(sections[section]) + sectionsoff[section]);
+			let nextaligned = if(realpos%algn==0) realpos else realpos - (realpos%algn) + algn;
+			let diff = nextaligned - realpos;
+			if(diff > 0) append(sections[section], [0...], diff)!;
 		};
 	};
 

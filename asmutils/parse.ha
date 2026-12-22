@@ -22,7 +22,8 @@ export type parse_error_ty = enum {
 	INVALID_SHAMT,
 	PSEUDO_REQUIRES_TWO_ARGS,
 	MOVE_REQUIRES_TWO_REGISTERS,
-	NOP_REQUIRES_NO_ARGS
+	NOP_REQUIRES_NO_ARGS,
+	ALIGN_REQUIRES_ONE_ARG
 };
 
 // An error while parsing, no need to free anything, data
@@ -33,7 +34,7 @@ export type parse_error = struct {
 	arg: str,
 };
 
-export type item = (instruction | data_section | text_section | label | word_directive);
+export type item = (instruction | data_section | text_section | label | word_directive | align_directive);
 
 // parse the given string into a list of items
 export fn parse(text: str) ([]item | !parse_error) = {
@@ -110,6 +111,28 @@ fn handledirective(name: str, args: *strings::tokenizer, lineno: size) (item | !
 		};
 
 		return nums: word_directive;
+	}else if(name=="align"){
+		// convert value to a numeric one
+		let szstr = match(next_nws(args)){
+		case let s: str => yield s;
+		case => return parse_error { line=lineno, msg=parse_error_ty::ALIGN_REQUIRES_ONE_ARG, arg="" };
+		};
+		let sz = match(stoi32ab(szstr)){
+		case let nn: i32 => yield nn;
+		case => return parse_error { line=lineno, msg=parse_error_ty::ALIGN_REQUIRES_ONE_ARG, arg=name };
+		};
+
+		// no more args
+		match(next_nws(args)){
+		case done => void;
+		case => return parse_error { line=lineno, msg=parse_error_ty::ALIGN_REQUIRES_ONE_ARG, arg=name };
+		};
+
+		if((sz&-sz) != sz || sz<=1) {
+			return parse_error { line=lineno, msg=parse_error_ty::ALIGN_REQUIRES_ONE_ARG, arg=name };
+		};
+
+		return sz: align_directive;
 	}else{
 		return parse_error { line=lineno, msg=parse_error_ty::UNKNOWN_DIRECTIVE, arg=name };
 	};
@@ -175,6 +198,8 @@ export fn strerror(err: parse_error) str = {
 		yield fmt::bsprintf(buf, "(line {}) 'move' pseudoinstruction accepts exactly two registers", err.line, err.arg)!;
 	case parse_error_ty::NOP_REQUIRES_NO_ARGS =>
 		yield fmt::bsprintf(buf, "(line {}) 'nop' pseudoinstruction accepts no arguments", err.line)!;
+	case parse_error_ty::ALIGN_REQUIRES_ONE_ARG =>
+		yield fmt::bsprintf(buf, "(line {}) 'align' directive accepts exactly one argument and its a number power of 2 greater than 1", err.line)!;
 	case => abort("unreachable");
 	};
 };

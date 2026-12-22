@@ -15,6 +15,9 @@ export type text_section = void;
 // .text
 export type label = str;
 
-// .word VALUE
+// .word VALUE [... VALUE]
 export type word_directive = []i32;
+
+// .align SIZE
+export type align_directive = size;
 
