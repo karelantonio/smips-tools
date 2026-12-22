@@ -104,6 +104,14 @@ export fn assemble(val: instruction, lbls: [](str, size), pos: size) ([]u8 | !pa
 		return buf[..4];
 	};
 
+	// Handle li (load immediate)
+	if(val.name == "li"){
+		let res =parse_li(val)?;
+		buf[..len(res)] = res;
+		return buf[..len(res)];
+	};
+	
+
 	return parse_error { arg = val.name, line = val.line, msg = parse_error_ty::UNKNOWN_INSTRUCTION };
 };
 
@@ -114,17 +122,17 @@ fn parse_la(val: instruction, lbls: [](str, size)) (u32 | !parse_error) = {
 
 	let reg = match(next_nws(&tks)){
 	case let s: str => yield regfromstr(s, val.line)?;
-	case => return parse_error { arg = val.name, line = val.line, msg = parse_error_ty::LA_REQUIRES_TWO_ARGS };
+	case => return parse_error { arg = val.name, line = val.line, msg = parse_error_ty::PSEUDO_REQUIRES_TWO_ARGS };
 	};
 
 	let name = match(next_nws(&tks)){
 	case let s: str => yield s;
-	case => return parse_error { arg = val.name, line = val.line, msg = parse_error_ty::LA_REQUIRES_TWO_ARGS };
+	case => return parse_error { arg = val.name, line = val.line, msg = parse_error_ty::PSEUDO_REQUIRES_TWO_ARGS };
 	};
 
 	match(next_nws(&tks)){
 	case done => void;
-	case => return parse_error { arg = val.name, line = val.line, msg = parse_error_ty::LA_REQUIRES_TWO_ARGS };
+	case => return parse_error { arg = val.name, line = val.line, msg = parse_error_ty::PSEUDO_REQUIRES_TWO_ARGS };
 	};
 
 	// Search that label
@@ -150,12 +158,48 @@ fn parse_la(val: instruction, lbls: [](str, size)) (u32 | !parse_error) = {
 };
 
 
-fn word_to_bytes(w: u32) [4]u8 = {
-	return [((w>>0)&0xff):u8,
-		((w>>8)&0xff):u8,
-		((w>>16)&0xff):u8,
-		((w>>24)&0xff):u8];
+fn parse_li(val: instruction) ([]u8 | !parse_error) = {
+	static let buf: [8]u8 = [0...];
+
+	// Expect a register and a constant, nothing more
+	let tks = strings::tokenize(val.args, " ,\t");
+
+	let reg = match(next_nws(&tks)){
+	case let s: str => yield regfromstr(s, val.line)?;
+	case => return parse_error { arg = val.name, line = val.line, msg = parse_error_ty::PSEUDO_REQUIRES_TWO_ARGS };
+	};
+
+	let imm = match(next_nws(&tks)){
+	case let s: str => yield s;
+	case => return parse_error { arg = val.name, line = val.line, msg = parse_error_ty::PSEUDO_REQUIRES_TWO_ARGS };
+	};
+	let imm = match(stoi32ab(imm)){
+	case let s: i32 => yield s;
+	case => return parse_error { arg = val.name, line = val.line, msg = parse_error_ty::PSEUDO_REQUIRES_TWO_ARGS };
+	};
+	
+	match(next_nws(&tks)){
+	case done => void;
+	case => return parse_error { arg = val.name, line = val.line, msg = parse_error_ty::PSEUDO_REQUIRES_TWO_ARGS };
+	};
+
+	match(splitnumifnecessary(imm)){
+	case let n: u32 =>
+		buf[..4] = make_imm(ADDI, reg, R_ZERO, n:u16);
+		return buf[..4];
+	case let nn: (u32, u32) =>
+		if(nn.0==0){
+			// We only need one ORI
+			buf[..4] = make_imm(ORI, reg, R_ZERO, nn.1:u16);
+			return buf[..4];
+		}else{
+			buf[..4] = make_imm(LUI, R_AT, 0, nn.0:u16);
+			buf[4..] = make_imm(ORI, reg, R_AT, nn.1:u16);
+		};
+		return buf[..];
+	};
 };
+
 
 fn parse_rinstr_arithm_log(val: instruction, func: u8) (u32 | !parse_error) = {
 	// split the args
@@ -401,6 +445,15 @@ fn parse_branch(val: instruction, lbls: [](str,size), opc: u8, currinstr: size) 
 	let pos = pos - (currinstr:i32+4)/4;
 
 	return (( (opc:u32<<10) | (rs:u32<<5) | (rt:u32) ) << 16) | (pos:u32&0xffff);
+};
+
+
+fn splitnumifnecessary(n: i32) (u32 | (u32, u32)) = {
+	if(n<(1<<15) && -n<(1<<15)){
+		return n:u32&0xffff;
+	};
+	let n = n:u32;
+	return ((n>>16)&0xffff, n&0xffff);
 };
 
 

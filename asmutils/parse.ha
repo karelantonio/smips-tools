@@ -20,7 +20,7 @@ export type parse_error_ty = enum {
 	LABEL_NOT_FOUND,
 	BRANCH_REQS_3_ARGS,
 	INVALID_SHAMT,
-	LA_REQUIRES_TWO_ARGS
+	PSEUDO_REQUIRES_TWO_ARGS
 };
 
 // An error while parsing, no need to free anything, data
@@ -167,8 +167,8 @@ export fn strerror(err: parse_error) str = {
 		yield fmt::bsprintf(buf, "(line {}) branch requires 3 args (two registers and a label)", err.line)!;
 	case parse_error_ty::INVALID_SHAMT =>
 		yield fmt::bsprintf(buf, "(line {}) invalid shift amount: {}", err.line, err.arg)!;
-	case parse_error_ty::LA_REQUIRES_TWO_ARGS =>
-		yield fmt::bsprintf(buf, "(line {}) 'la' instruction requires two args: a register and a label", err.line)!;
+	case parse_error_ty::PSEUDO_REQUIRES_TWO_ARGS =>
+		yield fmt::bsprintf(buf, "(line {}) '{}' instruction requires exactly two args", err.line, err.arg)!;
 	case => abort("unreachable");
 	};
 };
