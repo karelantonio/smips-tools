@@ -106,9 +106,15 @@ export fn assemble(val: instruction, lbls: [](str, size), pos: size) ([]u8 | !pa
 
 	// Handle li (load immediate)
 	if(val.name == "li"){
-		let res =parse_li(val)?;
+		let res = parse_li(val)?;
 		buf[..len(res)] = res;
 		return buf[..len(res)];
+	};
+
+	// Handle move
+	if(val.name == "move"){
+		buf[..4] = parse_move(val)?;
+		return buf[..4];
 	};
 	
 
@@ -198,6 +204,29 @@ fn parse_li(val: instruction) ([]u8 | !parse_error) = {
 		};
 		return buf[..];
 	};
+};
+
+
+fn parse_move(val: instruction) ([4]u8 | !parse_error) = {
+	// Expect a register and a constant, nothing more
+	let tks = strings::tokenize(val.args, " ,\t");
+
+	let dest = match(next_nws(&tks)){
+	case let s: str => yield regfromstr(s, val.line)?;
+	case => return parse_error { arg = val.name, line = val.line, msg = parse_error_ty::MOVE_REQUIRES_TWO_REGISTERS };
+	};
+	
+	let reg = match(next_nws(&tks)){
+	case let s: str => yield regfromstr(s, val.line)?;
+	case => return parse_error { arg = val.name, line = val.line, msg = parse_error_ty::MOVE_REQUIRES_TWO_REGISTERS };
+	};
+
+	match(next_nws(&tks)){
+	case done => void;
+	case => return parse_error { arg = val.name, line = val.line, msg = parse_error_ty::MOVE_REQUIRES_TWO_REGISTERS };
+	};
+
+	return make_rinstr(ADD, dest, reg, R_ZERO, 0);
 };
 
 
