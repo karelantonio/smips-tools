@@ -16,7 +16,7 @@ fn make_imm(opc: u8, rt: u8, rs: u8, imm: u16) [4]u8 =
 		  ((opc:u32&0x3f)<<26)
 		| ((rs:u32&0x1f)<<11)
 		| ((rt:u32&0x1f)<<16)
-		| ((imm:u32)&0xff)
+		| ((imm:u32)&0xffff)
 	);
 
 
